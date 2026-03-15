@@ -1,0 +1,64 @@
+/* ===== MODALES ===== */
+.modal-background {
+    -fx-background-color: white;
+    -fx-border-color: #28547b;
+    -fx-border-width: 4;
+    -fx-border-radius: 10;
+    -fx-background-radius: 12;
+}
+
+.modal-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #28547b;
+}
+
+.form-label {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #555555;
+}
+
+.form-textfield,
+.form-combo {
+    -fx-background-color: #f9fbfd;
+    -fx-border-color: #cccccc;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+    -fx-padding: 8;
+    -fx-font-size: 14px;
+}
+
+.form-textfield:focused,
+.form-combo:focused {
+    -fx-border-color: #0fb3b8;
+    -fx-background-color: white;
+}
+
+.btn-guardar {
+    -fx-background-color: #0fb3b8;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-padding: 8 20 8 20;
+    -fx-background-radius: 5;
+    -fx-cursor: hand;
+}
+
+.btn-guardar:hover {
+    -fx-background-color: #0c9ba0;
+}
+
+.btn-cancelar {
+    -fx-background-color: #e0e6ec;
+    -fx-text-fill: #555555;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-padding: 8 20 8 20;
+    -fx-background-radius: 5;
+    -fx-cursor: hand;
+}
+
+.btn-cancelar:hover {
+    -fx-background-color: #d1d8df;
+}

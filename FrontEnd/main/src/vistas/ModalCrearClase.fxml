@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox alignment="TOP_CENTER" prefWidth="400.0" spacing="20.0" styleClass="modal-background" stylesheets="@../Estilos/styles.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controladores.ModalCrearClaseController">
+   <padding>
+      <Insets bottom="30.0" left="30.0" right="30.0" top="30.0" />
+   </padding>
+   <children>
+      <Label styleClass="modal-title" text="Crear Nueva Clase" />
+      
+      <VBox spacing="5.0">
+         <children>
+            <Label styleClass="form-label" text="ID del Curso:" />
+            <TextField fx:id="txtCurso" promptText="ID de Curso" styleClass="form-textfield" />
+         </children>
+      </VBox>
+      
+      <VBox spacing="5.0">
+         <children>
+            <Label styleClass="form-label" text="ID del Profesor:" />
+            <TextField fx:id="txtProfesor" promptText="ID del Profesor" styleClass="form-textfield" />
+         </children>
+      </VBox>
+      
+      <VBox spacing="5.0">
+         <children>
+            <Label styleClass="form-label" text="IDs Alumnos (separados por coma):" />
+            <TextField fx:id="txtAlumnos" promptText="Ej: 10, 11, 15" styleClass="form-textfield" />
+         </children>
+      </VBox>
+      
+      <HBox alignment="CENTER_LEFT">
+         <children>
+            <CheckBox fx:id="chkFinalizado" mnemonicParsing="false" text="¿Clase finalizada?">
+               <padding>
+                  <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+               </padding>
+            </CheckBox>
+         </children>
+      </HBox>
+      
+      <HBox alignment="CENTER" spacing="20.0">
+         <children>
+            <Button mnemonicParsing="false" onAction="#guardar" styleClass="btn-guardar" text="Guardar" />
+            <Button mnemonicParsing="false" onAction="#cancelar" styleClass="btn-cancelar" text="Cancelar" />
+         </children>
+         <VBox.margin>
+            <Insets top="10.0" />
+         </VBox.margin>
+      </HBox>
+   </children>
+</VBox>

@@ -1,0 +1,145 @@
+/* vistas/styles.css */
+@import "modal-styles.css";
+
+.default-color0.chart-bar {
+    -fx-bar-fill: #0fb3b8;
+}
+
+.default-color0.chart-pie {
+    -fx-pie-color: #0fb3b8;
+}
+
+.default-color1.chart-pie {
+    -fx-pie-color: #0a5c7a;
+}
+
+.default-color2.chart-pie {
+    -fx-pie-color: #dee8ef;
+}
+
+.default-color3.chart-pie {
+    -fx-pie-color: #274c5e;
+}
+
+.table-view .column-header,
+.table-view .column-header-background {
+    -fx-background-color: #0a5c7a;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.table-view {
+    -fx-background-color: transparent;
+}
+
+.table-row-cell {
+    -fx-background-color: transparent;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #f4f8fa;
+}
+
+.main-background {
+    -fx-background-image: url('../imagenes/Inicio-Fondo.jpg');
+    -fx-background-size: cover;
+    -fx-background-position: center center;
+    -fx-background-repeat: no-repeat;
+}
+
+/* Panel Cursos */
+.top-bar-cursos {
+    -fx-background-color: #28547b;
+}
+
+.btn-volver {
+    -fx-background-color: #f0f4f8;
+    -fx-text-fill: #28547b;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-padding: 8 15 8 15;
+    -fx-font-size: 14px;
+    -fx-cursor: hand;
+}
+
+.btn-volver:hover {
+    -fx-background-color: #e0e6ec;
+}
+
+.search-field {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: #ccc;
+    -fx-border-radius: 8;
+    -fx-padding: 8 12;
+    -fx-font-size: 14px;
+}
+
+.filter-combo {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: #ccc;
+    -fx-border-radius: 8;
+    -fx-font-size: 14px;
+}
+
+.btn-nuevo {
+    -fx-background-color: #5cb85c;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-padding: 8 20 8 20;
+    -fx-font-size: 14px;
+    -fx-cursor: hand;
+}
+
+.btn-nuevo:hover {
+    -fx-background-color: #4cae4c;
+}
+
+.table-container {
+    -fx-background-color: white;
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.1), 10, 0, 0, 5);
+}
+
+.cursos-table .column-header,
+.cursos-table .column-header-background {
+    -fx-background-color: #28547b;
+    -fx-background-radius: 10 10 0 0;
+}
+
+.cursos-table .column-header .label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+}
+
+.cursos-table .table-row-cell:odd {
+    -fx-background-color: #f9fbfd;
+}
+
+.cursos-table .table-row-cell:even {
+    -fx-background-color: white;
+}
+
+.cursos-table .table-cell {
+    -fx-font-size: 14px;
+    -fx-text-fill: #333;
+    -fx-alignment: CENTER;
+    -fx-border-color: #eaeff5;
+    -fx-border-width: 0 0 1 0;
+}
+
+.cursos-table .table-column {
+    -fx-alignment: CENTER;
+}
+
+/* Pagination container alignment adjustment */
+.pagination {
+    -fx-font-size: 14px;
+}
