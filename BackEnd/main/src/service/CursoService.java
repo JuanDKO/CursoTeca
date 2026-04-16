@@ -15,8 +15,10 @@ import repositorios.AlumnoRepository;
 import repositorios.CursoRepository;
 
 import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional
 @Getter
 @AllArgsConstructor
 public class CursoService {
@@ -26,7 +28,7 @@ public class CursoService {
     //GET
     public List<CursoDTO> listar() {
         List<Curso> cursos = cursoRepository.findAll().stream().toList();
-        return cursoMapper.toDTO(cursos);
+        return cursoMapper.toDTOList(cursos);
     }
 
     //Get{Id}
@@ -39,6 +41,12 @@ public class CursoService {
     //POST
     public CursoDTO crear(CursoCreateDTO crear) {
         Curso curso = cursoMapper.fromCreateUpdateDTO(crear);
+        
+        if (crear.getCursosRequeridosID() != null && !crear.getCursosRequeridosID().isEmpty()) {
+            List<Curso> requeridos = cursoRepository.findAllById(crear.getCursosRequeridosID());
+            curso.setCursosRequeridos(requeridos);
+        }
+        
         Curso guardar = cursoRepository.save(curso);
 
         return cursoMapper.toDTO(guardar);
@@ -51,6 +59,13 @@ public class CursoService {
 
         cursoMapper.updateEntityFromDTO(dto,existe);
 
+        if (dto.getCursosRequeridosID() != null) {
+            List<Curso> requeridos = cursoRepository.findAllById(dto.getCursosRequeridosID());
+            existe.setCursosRequeridos(requeridos);
+        } else {
+            existe.getCursosRequeridos().clear();
+        }
+
         Curso actual = cursoRepository.save(existe);
         return cursoMapper.toDTO(actual);
     }
@@ -61,6 +76,11 @@ public class CursoService {
             throw new RuntimeException("El alumno de id: " + id + " no existe");
         }
         else {
+            cursoRepository.eliminarDependenciasPrerrequisitos(id);
+            cursoRepository.eliminarDependenciasProfesor(id);
+            cursoRepository.eliminarDependenciasAlumno(id);
+            cursoRepository.eliminarAlumnosDeClasesDelCurso(id);
+            cursoRepository.eliminarDependenciasClase(id);
             cursoRepository.deleteById(id);
         }
     }

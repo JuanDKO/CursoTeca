@@ -1,7 +1,9 @@
 package Mappers;
 
+import DTOs.Alumno.AlumnoDTO;
 import DTOs.Cliente.ClienteCreateDTO;
 import DTOs.Cliente.ClienteDTO;
+import clases.Alumno;
 import clases.Cliente;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,14 +13,12 @@ import org.springframework.stereotype.Component;
 
 @Generated(
     value = "org.mapstruct.ap.MappingProcessor",
-    date = "2026-03-15T16:53:06+0100",
+    date = "2026-04-15T19:39:20+0200",
     comments = "version: 1.5.5.Final, compiler: javac, environment: Java 24 (Oracle Corporation)"
 )
 @Component
 public class ClienteMapperImpl implements ClienteMapper {
 
-    @Autowired
-    private AlumnoMapper alumnoMapper;
     @Autowired
     private CursoMapper cursoMapper;
 
@@ -30,13 +30,32 @@ public class ClienteMapperImpl implements ClienteMapper {
 
         ClienteDTO clienteDTO = new ClienteDTO();
 
+        clienteDTO.setAlumnos( alumnoListToAlumnoDTOList( cliente.getAlumnos() ) );
         clienteDTO.setId( cliente.getId() );
         clienteDTO.setNombre( cliente.getNombre() );
         clienteDTO.setNIF( cliente.getNIF() );
-        clienteDTO.setAlumnos( alumnoMapper.toDTOList( cliente.getAlumnos() ) );
         clienteDTO.setCursoPedido( cursoMapper.toDTO( cliente.getCursoPedido() ) );
 
         return clienteDTO;
+    }
+
+    @Override
+    public AlumnoDTO alumnoSinCliente(Alumno alumno) {
+        if ( alumno == null ) {
+            return null;
+        }
+
+        AlumnoDTO alumnoDTO = new AlumnoDTO();
+
+        alumnoDTO.setId( alumno.getId() );
+        alumnoDTO.setNombre( alumno.getNombre() );
+        alumnoDTO.setApellido1( alumno.getApellido1() );
+        alumnoDTO.setApellido2( alumno.getApellido2() );
+        alumnoDTO.setCorreoElectronico( alumno.getCorreoElectronico() );
+        alumnoDTO.setDNI( alumno.getDNI() );
+        alumnoDTO.setCursosRealizados( cursoMapper.toDTOList( alumno.getCursosRealizados() ) );
+
+        return alumnoDTO;
     }
 
     @Override
@@ -77,17 +96,16 @@ public class ClienteMapperImpl implements ClienteMapper {
         return list;
     }
 
-    @Override
-    public List<ClienteDTO> toDTOList(Cliente[] clientes) {
-        if ( clientes == null ) {
+    protected List<AlumnoDTO> alumnoListToAlumnoDTOList(List<Alumno> list) {
+        if ( list == null ) {
             return null;
         }
 
-        List<ClienteDTO> list = new ArrayList<ClienteDTO>( clientes.length );
-        for ( Cliente cliente : clientes ) {
-            list.add( toDTO( cliente ) );
+        List<AlumnoDTO> list1 = new ArrayList<AlumnoDTO>( list.size() );
+        for ( Alumno alumno : list ) {
+            list1.add( alumnoSinCliente( alumno ) );
         }
 
-        return list;
+        return list1;
     }
 }

@@ -1,5 +1,8 @@
 package clases;
 
+import java.util.List;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -19,7 +22,11 @@ public class Cliente {
 
     private String NIF;
 
-    private Alumno[] alumnos;
+    @OneToMany(mappedBy = "clientePadre", cascade = CascadeType.ALL)
+    @JsonIgnore
+    private List<Alumno> alumnos;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "curso_pedido_id")
     private Curso cursoPedido;
 }

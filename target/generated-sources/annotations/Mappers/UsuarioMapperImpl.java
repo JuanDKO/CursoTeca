@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 @Generated(
     value = "org.mapstruct.ap.MappingProcessor",
-    date = "2026-03-15T16:53:06+0100",
+    date = "2026-04-13T12:57:22+0200",
     comments = "version: 1.5.5.Final, compiler: javac, environment: Java 24 (Oracle Corporation)"
 )
 @Component
@@ -57,12 +57,26 @@ public class UsuarioMapperImpl implements UsuarioMapper {
     }
 
     @Override
-    public List<UsuarioDTO> toDTO(List<Usuario> usuarios) {
+    public List<UsuarioDTO> toDTOList(List<Usuario> usuarios) {
         if ( usuarios == null ) {
             return null;
         }
 
         List<UsuarioDTO> list = new ArrayList<UsuarioDTO>( usuarios.size() );
+        for ( Usuario usuario : usuarios ) {
+            list.add( toDTO( usuario ) );
+        }
+
+        return list;
+    }
+
+    @Override
+    public List<UsuarioDTO> toDTOList(Usuario[] usuarios) {
+        if ( usuarios == null ) {
+            return null;
+        }
+
+        List<UsuarioDTO> list = new ArrayList<UsuarioDTO>( usuarios.length );
         for ( Usuario usuario : usuarios ) {
             list.add( toDTO( usuario ) );
         }

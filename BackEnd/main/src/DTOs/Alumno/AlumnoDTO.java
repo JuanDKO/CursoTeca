@@ -13,9 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class AlumnoDTO extends PersonaDTO {
-private List<CursoDTO> cursosRealizados;
-private ClienteDTO clientePadre;
-
-
-
+    private List<CursoDTO> cursosRealizados;
+    private ClienteDTO clientePadre;
+    private List<String> cursosActuales;
 }

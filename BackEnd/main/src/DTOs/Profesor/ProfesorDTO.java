@@ -13,5 +13,5 @@ import java.util.List;
 @NoArgsConstructor
 public class ProfesorDTO extends PersonaDTO {
     private List<CursoDTO> cursosEnseñables;
-
+    private List<String> clasesActuales;
 }

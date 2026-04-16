@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 @Generated(
     value = "org.mapstruct.ap.MappingProcessor",
-    date = "2026-03-15T16:53:06+0100",
+    date = "2026-04-15T19:39:20+0200",
     comments = "version: 1.5.5.Final, compiler: javac, environment: Java 24 (Oracle Corporation)"
 )
 @Component
@@ -32,7 +32,7 @@ public class ProfesorMapperImpl implements ProfesorMapper {
         profesorDTO.setApellido2( profesor.getApellido2() );
         profesorDTO.setCorreoElectronico( profesor.getCorreoElectronico() );
         profesorDTO.setDNI( profesor.getDNI() );
-        profesorDTO.setCursosEnseñables( cursoArrayToCursoDTOList( profesor.getCursosEnseñables() ) );
+        profesorDTO.setCursosEnseñables( cursoListToCursoDTOList( profesor.getCursosEnseñables() ) );
 
         return profesorDTO;
     }
@@ -79,31 +79,17 @@ public class ProfesorMapperImpl implements ProfesorMapper {
         return list;
     }
 
-    @Override
-    public List<ProfesorDTO> toDTOList(Profesor[] profesores) {
-        if ( profesores == null ) {
+    protected List<CursoDTO> cursoListToCursoDTOList(List<Curso> list) {
+        if ( list == null ) {
             return null;
         }
 
-        List<ProfesorDTO> list = new ArrayList<ProfesorDTO>( profesores.length );
-        for ( Profesor profesor : profesores ) {
-            list.add( toDTO( profesor ) );
+        List<CursoDTO> list1 = new ArrayList<CursoDTO>( list.size() );
+        for ( Curso curso : list ) {
+            list1.add( cursoToCursoDTO( curso ) );
         }
 
-        return list;
-    }
-
-    protected List<CursoDTO> cursoArrayToCursoDTOList(Curso[] cursoArray) {
-        if ( cursoArray == null ) {
-            return null;
-        }
-
-        List<CursoDTO> list = new ArrayList<CursoDTO>( cursoArray.length );
-        for ( Curso curso : cursoArray ) {
-            list.add( cursoToCursoDTO( curso ) );
-        }
-
-        return list;
+        return list1;
     }
 
     protected CursoDTO cursoToCursoDTO(Curso curso) {
@@ -116,7 +102,8 @@ public class ProfesorMapperImpl implements ProfesorMapper {
         cursoDTO.setId( curso.getId() );
         cursoDTO.setNombre( curso.getNombre() );
         cursoDTO.setPrecio( curso.getPrecio() );
-        cursoDTO.setCursosRequeridos( cursoArrayToCursoDTOList( curso.getCursosRequeridos() ) );
+        cursoDTO.setDuracion( curso.getDuracion() );
+        cursoDTO.setCursosRequeridos( cursoListToCursoDTOList( curso.getCursosRequeridos() ) );
 
         return cursoDTO;
     }

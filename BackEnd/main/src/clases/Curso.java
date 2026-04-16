@@ -1,5 +1,7 @@
 package clases;
 
+import java.util.List;
+
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -19,7 +21,13 @@ public class Curso {
 
     private float precio;
 
-    private String Duración;
+    private String duracion;
 
-    private Curso[] cursosRequeridos;
+    @ManyToMany
+    @JoinTable(
+        name = "curso_prerrequisitos",
+        joinColumns = @JoinColumn(name = "curso_id"),
+        inverseJoinColumns = @JoinColumn(name = "prerrequisito_id")
+    )
+    private List<Curso> cursosRequeridos;
 }

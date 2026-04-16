@@ -1,21 +1,19 @@
 package service;
 
-import DTOs.Alumno.AlumnoCreateDTO;
-import DTOs.Alumno.AlumnoDTO;
 import DTOs.Usuario.UsuarioCreateDTO;
 import DTOs.Usuario.UsuarioDTO;
-import Mappers.AlumnoMapper;
 import Mappers.UsuarioMapper;
-import clases.Alumno;
 import clases.Usuario;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import repositorios.UsuarioRepository;
 
 import java.util.List;
 
 @Service
+@Transactional
 @Getter
 @AllArgsConstructor
 public class UsuarioService {
@@ -24,14 +22,14 @@ public class UsuarioService {
 
     //GET
     public List<UsuarioDTO> listar() {
-        List<Usuario> alumnos = usuarioRepository.findAll().stream().toList();
-        return usuarioMapper.toDTO(alumnos);
+        List<Usuario> usuarios = usuarioRepository.findAll().stream().toList();
+        return usuarioMapper.toDTOList(usuarios);
     }
 
     //Get{Id}
     public UsuarioDTO listarPorId(long id) {
         Usuario usuario = usuarioRepository.findById(id).
-                orElseThrow(() -> new RuntimeException("Alumno no encontrado"));
+                orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         return usuarioMapper.toDTO(usuario);
     }
 
@@ -46,7 +44,7 @@ public class UsuarioService {
     //PUT{Id}
     public UsuarioDTO update(Long id, UsuarioCreateDTO dto) {
         Usuario existe = usuarioRepository.findById(id).
-                orElseThrow(() -> new RuntimeException("Alumno no encontrado"));
+                orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
         usuarioMapper.updateEntityFromDTO(dto,existe);
 
@@ -57,7 +55,7 @@ public class UsuarioService {
     //DELETE{id}
     public void borrar(long id){
         if (!usuarioRepository.existsById(id)) {
-            throw new RuntimeException("El alumno de id: " + id + " no existe");
+            throw new RuntimeException("El usuario de id: " + id + " no existe");
         }
         else {
             usuarioRepository.deleteById(id);

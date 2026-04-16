@@ -22,6 +22,8 @@
 .form-textfield,
 .form-combo {
     -fx-background-color: #f9fbfd;
+    -fx-text-fill: #23313d;
+    -fx-prompt-text-fill: #7f8b96;
     -fx-border-color: #cccccc;
     -fx-border-radius: 5;
     -fx-background-radius: 5;
@@ -61,4 +63,73 @@
 
 .btn-cancelar:hover {
     -fx-background-color: #d1d8df;
+}
+
+.modal-background .combo-box,
+.modal-background .list-view,
+.modal-background .check-box,
+.modal-background .toggle-button {
+    -fx-text-fill: #23313d;
+}
+
+.modal-background .combo-box {
+    -fx-background-color: #f9fbfd;
+    -fx-border-color: #cccccc;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+}
+
+.modal-background .list-view {
+    -fx-background-color: #f9fbfd;
+    -fx-border-color: #cccccc;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+}
+
+.modal-background .list-cell {
+    -fx-background-color: #f9fbfd;
+    -fx-text-fill: #23313d;
+}
+
+.modal-background .list-cell:filled:selected,
+.modal-background .list-cell:filled:hover {
+    -fx-background-color: #dde9f3;
+}
+
+.modal-background .check-box .text {
+    -fx-fill: #23313d;
+}
+
+.salir-modal-text {
+    -fx-text-fill: #555555;
+    -fx-font-size: 14px;
+    -fx-text-alignment: center;
+}
+
+.btn-salir-escritorio {
+    -fx-background-color: #d9534f;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-background-radius: 8;
+    -fx-padding: 10 18 10 18;
+    -fx-cursor: hand;
+}
+
+.btn-salir-escritorio:hover {
+    -fx-background-color: #c64541;
+}
+
+.btn-cerrar-sesion {
+    -fx-background-color: #28547b;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-background-radius: 8;
+    -fx-padding: 10 18 10 18;
+    -fx-cursor: hand;
+}
+
+.btn-cerrar-sesion:hover {
+    -fx-background-color: #224a6d;
 }

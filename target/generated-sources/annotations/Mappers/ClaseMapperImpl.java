@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 @Generated(
     value = "org.mapstruct.ap.MappingProcessor",
-    date = "2026-03-15T16:53:06+0100",
+    date = "2026-04-13T12:57:22+0200",
     comments = "version: 1.5.5.Final, compiler: javac, environment: Java 24 (Oracle Corporation)"
 )
 @Component
@@ -70,20 +70,6 @@ public class ClaseMapperImpl implements ClaseMapper {
         }
 
         List<ClaseDTO> list = new ArrayList<ClaseDTO>( clases.size() );
-        for ( Clase clase : clases ) {
-            list.add( toDTO( clase ) );
-        }
-
-        return list;
-    }
-
-    @Override
-    public List<ClaseDTO> toDTOList(Clase[] clases) {
-        if ( clases == null ) {
-            return null;
-        }
-
-        List<ClaseDTO> list = new ArrayList<ClaseDTO>( clases.length );
         for ( Clase clase : clases ) {
             list.add( toDTO( clase ) );
         }

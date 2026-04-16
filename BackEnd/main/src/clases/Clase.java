@@ -1,5 +1,7 @@
 package clases;
 
+import java.util.List;
+
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -16,14 +18,22 @@ public class Clase {
     private long id;
 
     //Alumnos que atienden a esta clase
-
-    private Alumno[] alumnos;
+    @ManyToMany
+    @JoinTable(
+        name = "clase_alumno",
+        joinColumns = @JoinColumn(name = "clase_id"),
+        inverseJoinColumns = @JoinColumn(name = "alumno_id")
+    )
+    private List<Alumno> alumnos;
 
     //ProfesorRepository que imparte la clase
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "profesor_id")
     private Profesor profesor;
 
     //Curso a impartir
-    @Column(nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "curso_id")
     private Curso curso;
 
     //Compruba si el curso se ha finalizado

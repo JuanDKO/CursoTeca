@@ -9,5 +9,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class UsuarioCreateDTO {
     private String correoElectronico;
+    private String contraseña;
     private long permisos;
 }

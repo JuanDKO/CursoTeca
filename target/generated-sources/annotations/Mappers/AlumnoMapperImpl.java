@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 @Generated(
     value = "org.mapstruct.ap.MappingProcessor",
-    date = "2026-03-15T16:53:06+0100",
+    date = "2026-04-15T19:39:20+0200",
     comments = "version: 1.5.5.Final, compiler: javac, environment: Java 24 (Oracle Corporation)"
 )
 @Component
@@ -30,6 +30,7 @@ public class AlumnoMapperImpl implements AlumnoMapper {
 
         AlumnoDTO alumnoDTO = new AlumnoDTO();
 
+        alumnoDTO.setClientePadre( clienteSinAlumnos( alumno.getClientePadre() ) );
         alumnoDTO.setId( alumno.getId() );
         alumnoDTO.setNombre( alumno.getNombre() );
         alumnoDTO.setApellido1( alumno.getApellido1() );
@@ -37,9 +38,24 @@ public class AlumnoMapperImpl implements AlumnoMapper {
         alumnoDTO.setCorreoElectronico( alumno.getCorreoElectronico() );
         alumnoDTO.setDNI( alumno.getDNI() );
         alumnoDTO.setCursosRealizados( cursoMapper.toDTOList( alumno.getCursosRealizados() ) );
-        alumnoDTO.setClientePadre( clienteToClienteDTO( alumno.getClientePadre() ) );
 
         return alumnoDTO;
+    }
+
+    @Override
+    public ClienteDTO clienteSinAlumnos(Cliente cliente) {
+        if ( cliente == null ) {
+            return null;
+        }
+
+        ClienteDTO clienteDTO = new ClienteDTO();
+
+        clienteDTO.setId( cliente.getId() );
+        clienteDTO.setNombre( cliente.getNombre() );
+        clienteDTO.setNIF( cliente.getNIF() );
+        clienteDTO.setCursoPedido( cursoMapper.toDTO( cliente.getCursoPedido() ) );
+
+        return clienteDTO;
     }
 
     @Override
@@ -82,35 +98,5 @@ public class AlumnoMapperImpl implements AlumnoMapper {
         }
 
         return list;
-    }
-
-    @Override
-    public List<AlumnoDTO> toDTOList(Alumno[] alumnos) {
-        if ( alumnos == null ) {
-            return null;
-        }
-
-        List<AlumnoDTO> list = new ArrayList<AlumnoDTO>( alumnos.length );
-        for ( Alumno alumno : alumnos ) {
-            list.add( toDTO( alumno ) );
-        }
-
-        return list;
-    }
-
-    protected ClienteDTO clienteToClienteDTO(Cliente cliente) {
-        if ( cliente == null ) {
-            return null;
-        }
-
-        ClienteDTO clienteDTO = new ClienteDTO();
-
-        clienteDTO.setId( cliente.getId() );
-        clienteDTO.setNombre( cliente.getNombre() );
-        clienteDTO.setNIF( cliente.getNIF() );
-        clienteDTO.setAlumnos( toDTOList( cliente.getAlumnos() ) );
-        clienteDTO.setCursoPedido( cursoMapper.toDTO( cliente.getCursoPedido() ) );
-
-        return clienteDTO;
     }
 }

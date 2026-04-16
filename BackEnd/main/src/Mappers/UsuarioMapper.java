@@ -19,6 +19,7 @@ public interface UsuarioMapper {
     //Mapeo de actualización[PUT] (DTO a Entidad existente)
     void updateEntityFromDTO(UsuarioCreateDTO dto, @MappingTarget Usuario usuario);
 
-    //Mapeo de listas
-    List<UsuarioDTO> toDTO(List<Usuario> usuarios);
+    //Mapeo de listas y arrays
+    List<UsuarioDTO> toDTOList(List<Usuario> usuarios);
+    List<UsuarioDTO> toDTOList(Usuario[] usuarios);
 }

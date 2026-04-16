@@ -1,5 +1,6 @@
 package controladores;
-
+import clases.PermisoUsuario;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -23,12 +24,36 @@ import javafx.stage.Stage;
 import javafx.fxml.FXMLLoader;
 
 import java.net.URL;
+import java.util.List;
 import java.util.ResourceBundle;
+import java.util.stream.Collectors;
 
+import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ConfigurableApplicationContext;
+
+import service.AlumnoService;
+import service.SesionUsuarioService;
+import DTOs.Alumno.AlumnoDTO;
+import DTOs.Curso.CursoDTO;
+
+@Component
 public class PanelAlumnosController implements Initializable {
 
+    @Autowired
+    private ConfigurableApplicationContext springContext;
+
+    @Autowired
+    private AlumnoService alumnoService;
+
+    @Autowired
+    private SesionUsuarioService sesionUsuarioService;
+
     private final int FILAS_POR_PAGINA = 5;
-    private ObservableList<AlumnoMock> datosTotales;
+    private ObservableList<AlumnoDTO> datosTotales;
+    private boolean puedeCrearAlumnos;
+    private boolean puedeEditarAlumnos;
+    private boolean puedeBorrarAlumnos;
 
     @FXML
     private Button btnNuevoAlumno;
@@ -40,25 +65,28 @@ public class PanelAlumnosController implements Initializable {
     private ComboBox<String> cbFiltro;
 
     @FXML
-    private TableColumn<AlumnoMock, Void> colAcciones;
+    private TableColumn<AlumnoDTO, Void> colAcciones;
 
     @FXML
-    private TableColumn<AlumnoMock, String> colCliente;
+    private TableColumn<AlumnoDTO, Object> colCliente;
 
     @FXML
-    private TableColumn<AlumnoMock, String> colCorreo;
+    private TableColumn<AlumnoDTO, String> colCorreo;
 
     @FXML
-    private TableColumn<AlumnoMock, String> colCursos;
+    private TableColumn<AlumnoDTO, Object> colCursos;
 
     @FXML
-    private TableColumn<AlumnoMock, String> colDni;
+    private TableColumn<AlumnoDTO, Object> colCursando;
 
     @FXML
-    private TableColumn<AlumnoMock, String> colId;
+    private TableColumn<AlumnoDTO, String> colDni;
 
     @FXML
-    private TableColumn<AlumnoMock, String> colNombre;
+    private TableColumn<AlumnoDTO, Long> colId;
+
+    @FXML
+    private TableColumn<AlumnoDTO, String> colNombre;
 
     @FXML
     private Label lblMostrando;
@@ -67,64 +95,106 @@ public class PanelAlumnosController implements Initializable {
     private Pagination paginacion;
 
     @FXML
-    private TableView<AlumnoMock> tablaAlumnos;
+    private TableView<AlumnoDTO> tablaAlumnos;
 
     @FXML
     private TextField txtBuscar;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        // Inicializar ComboBox
+        if (!sesionUsuarioService.tienePermiso(PermisoUsuario.VER_ALUMNOS)) {
+            Platform.runLater(this::volverInicioSinEvento);
+            return;
+        }
+
+        puedeCrearAlumnos = sesionUsuarioService.tienePermiso(PermisoUsuario.CREAR_ALUMNOS);
+        puedeEditarAlumnos = sesionUsuarioService.tienePermiso(PermisoUsuario.EDITAR_ALUMNOS);
+        puedeBorrarAlumnos = sesionUsuarioService.tienePermiso(PermisoUsuario.BORRAR_ALUMNOS);
         cbFiltro.getItems().addAll("Todos", "Nuevos", "Con cursos completos", "Sin cursos");
 
-        // Configurar botón Nuevo Alumno
+        btnNuevoAlumno.setVisible(puedeCrearAlumnos);
+        btnNuevoAlumno.setManaged(puedeCrearAlumnos);
+
         btnNuevoAlumno.setOnAction(event -> {
+            if (!puedeCrearAlumnos) {
+                return;
+            }
             try {
                 FXMLLoader loader = new FXMLLoader(getClass().getResource("/vistas/ModalCrearAlumno.fxml"));
+                loader.setControllerFactory(springContext::getBean);
                 Parent root = loader.load();
                 Stage stage = new Stage();
                 stage.initModality(Modality.APPLICATION_MODAL);
                 stage.setTitle("Crear Nuevo Alumno");
                 stage.setScene(new Scene(root));
                 stage.showAndWait();
+                cargarDatos();
             } catch (Exception e) {
                 e.printStackTrace();
             }
         });
 
-        // Configurar Columnas
         colId.setCellValueFactory(new PropertyValueFactory<>("id"));
         colNombre.setCellValueFactory(new PropertyValueFactory<>("nombre"));
-        colCorreo.setCellValueFactory(new PropertyValueFactory<>("correo"));
-        colDni.setCellValueFactory(new PropertyValueFactory<>("dni"));
-        colCliente.setCellValueFactory(new PropertyValueFactory<>("cliente"));
+        colCorreo.setCellValueFactory(new PropertyValueFactory<>("correoElectronico"));
+        colDni.setCellValueFactory(new PropertyValueFactory<>("DNI"));
 
-        // Configurar Columna Cursos Completados con icono
-        colCursos.setCellFactory(param -> new TableCell<AlumnoMock, String>() {
+        colCliente.setCellValueFactory(new PropertyValueFactory<>("clientePadre"));
+        colCliente.setCellFactory(param -> new TableCell<AlumnoDTO, Object>() {
             @Override
-            protected void updateItem(String item, boolean empty) {
+            protected void updateItem(Object item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText("-");
+                } else {
+                    var cliente = (DTOs.Cliente.ClienteDTO) item;
+                    setText(cliente.getNombre());
+                }
+            }
+        });
+
+        colCursos.setCellValueFactory(new PropertyValueFactory<>("cursosRealizados"));
+        colCursos.setCellFactory(param -> new TableCell<AlumnoDTO, Object>() {
+            @Override
+            protected void updateItem(Object item, boolean empty) {
                 super.updateItem(item, empty);
                 if (empty || item == null) {
                     setText(null);
                     setGraphic(null);
                 } else {
-                    Label lbl = new Label("(" + item + ") Ver ");
-                    lbl.setStyle("-fx-font-size: 14px; -fx-text-fill: #333;");
-                    Label icon = new Label("👁");
-                    icon.setStyle("-fx-text-fill: #28547b; -fx-font-size: 16px; -fx-cursor: hand;");
-
-                    HBox box = new HBox(2, lbl, icon);
-                    box.setAlignment(Pos.CENTER);
-                    setGraphic(box);
+                    List<CursoDTO> cursos = (List<CursoDTO>) item;
+                    String nombres = cursos.isEmpty()
+                            ? "-"
+                            : cursos.stream().map(CursoDTO::getNombre).collect(Collectors.joining(", "));
+                    setText(nombres);
                 }
             }
         });
-        colCursos.setCellValueFactory(new PropertyValueFactory<>("cursos"));
 
-        // Configurar Columna de Acciones con Botones Editar/Eliminar
-        colAcciones.setCellFactory(param -> new TableCell<AlumnoMock, Void>() {
-            private final Button btnEditar = new Button("✎");
-            private final Button btnEliminar = new Button("🗑");
+        colCursando.setCellValueFactory(new PropertyValueFactory<>("cursosActuales"));
+        colCursando.setCellFactory(param -> new TableCell<AlumnoDTO, Object>() {
+            @Override
+            protected void updateItem(Object item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    List<String> cursos = (List<String>) item;
+                    if (cursos.isEmpty()) {
+                        setText("Sin cursos activos");
+                        setStyle("-fx-text-fill: #999;");
+                    } else {
+                        setText(cursos.stream().collect(Collectors.joining(", ")));
+                        setStyle("-fx-text-fill: #333;");
+                    }
+                }
+            }
+        });
+
+        colAcciones.setCellFactory(param -> new TableCell<AlumnoDTO, Void>() {
+            private final Button btnEditar = new Button("\u270E");
+            private final Button btnEliminar = new Button("\uD83D\uDDD1");
             private final HBox pane = new HBox(15, btnEditar, btnEliminar);
 
             {
@@ -135,40 +205,63 @@ public class PanelAlumnosController implements Initializable {
                 pane.setAlignment(Pos.CENTER);
 
                 btnEditar.setOnAction(event -> {
-                    AlumnoMock alumno = getTableView().getItems().get(getIndex());
-                    System.out.println("Editar alumno " + alumno.getId());
+                    AlumnoDTO alumno = getTableView().getItems().get(getIndex());
+                    try {
+                        FXMLLoader loader = new FXMLLoader(getClass().getResource("/vistas/ModalCrearAlumno.fxml"));
+                        loader.setControllerFactory(springContext::getBean);
+                        Parent root = loader.load();
+
+                        ModalCrearAlumnoController controller = loader.getController();
+                        controller.preLoadData(alumno);
+
+                        Stage stage = new Stage();
+                        stage.initModality(Modality.APPLICATION_MODAL);
+                        stage.setTitle("Editar Alumno");
+                        stage.setScene(new Scene(root));
+                        stage.showAndWait();
+                        cargarDatos();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
                 });
 
                 btnEliminar.setOnAction(event -> {
-                    AlumnoMock alumno = getTableView().getItems().get(getIndex());
-                    System.out.println("Eliminar alumno " + alumno.getId());
+                    AlumnoDTO alumno = getTableView().getItems().get(getIndex());
+                    try {
+                        alumnoService.borrar(alumno.getId());
+                        cargarDatos();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
                 });
             }
 
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty) {
+                if (empty || (!puedeEditarAlumnos && !puedeBorrarAlumnos)) {
                     setGraphic(null);
                 } else {
+                    btnEditar.setVisible(puedeEditarAlumnos);
+                    btnEditar.setManaged(puedeEditarAlumnos);
+                    btnEliminar.setVisible(puedeBorrarAlumnos);
+                    btnEliminar.setManaged(puedeBorrarAlumnos);
                     setGraphic(pane);
                 }
             }
         });
 
-        // Cargar Datos Totales Mock
-        datosTotales = FXCollections.observableArrayList(
-                new AlumnoMock("401", "Juan Pérez García", "juan.perez@email.com", "12345678A", "Empresa XYZ", "3"),
-                new AlumnoMock("402", "Ana López Fernández", "ana.lopez@email.com", "87654321B", "Individual", "1"),
-                new AlumnoMock("403", "Pedro Sánchez Ruiz", "pedro.sanchez@email.com", "56781234C", "Colegio Sol", "5"),
-                new AlumnoMock("404", "María García Martín", "maria.garcia@email.com", "23456789D", "Tech Solutions",
-                        "0"),
-                new AlumnoMock("405", "Carlos Jiménez", "carlos.j@email.com", "34567890E", "Individual", "2"),
-                new AlumnoMock("406", "Lucía Gómez", "lucia.g@email.com", "45678901F", "StartUp", "4"),
-                new AlumnoMock("407", "Mario Conde", "mario.c@email.com", "56789012G", "Individual", "1"),
-                new AlumnoMock("408", "Elena Ruiz", "elena.r@email.com", "67890123H", "Empresa XYZ", "0"));
+        cargarDatos();
+    }
 
-        configurarPaginacion();
+    public void cargarDatos() {
+        try {
+            List<AlumnoDTO> lista = alumnoService.listar();
+            datosTotales = FXCollections.observableArrayList(lista);
+            configurarPaginacion();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private void configurarPaginacion() {
@@ -195,8 +288,13 @@ public class PanelAlumnosController implements Initializable {
 
     @FXML
     void volverInicio(ActionEvent event) {
+        volverInicioSinEvento();
+    }
+
+    private void volverInicioSinEvento() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/vistas/PanelInicio.fxml"));
+            loader.setControllerFactory(springContext::getBean);
             Parent root = loader.load();
             Stage stage = (Stage) btnVolver.getScene().getWindow();
             stage.setTitle("CursoTeca - Panel de Inicio");
@@ -204,49 +302,6 @@ public class PanelAlumnosController implements Initializable {
             stage.show();
         } catch (Exception e) {
             e.printStackTrace();
-        }
-    }
-
-    // Clase interna para los datos mockeados
-    public static class AlumnoMock {
-        private String id;
-        private String nombre;
-        private String correo;
-        private String dni;
-        private String cliente;
-        private String cursos;
-
-        public AlumnoMock(String id, String nombre, String correo, String dni, String cliente, String cursos) {
-            this.id = id;
-            this.nombre = nombre;
-            this.correo = correo;
-            this.dni = dni;
-            this.cliente = cliente;
-            this.cursos = cursos;
-        }
-
-        public String getId() {
-            return id;
-        }
-
-        public String getNombre() {
-            return nombre;
-        }
-
-        public String getCorreo() {
-            return correo;
-        }
-
-        public String getDni() {
-            return dni;
-        }
-
-        public String getCliente() {
-            return cliente;
-        }
-
-        public String getCursos() {
-            return cursos;
         }
     }
 }

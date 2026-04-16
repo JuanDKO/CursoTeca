@@ -22,5 +22,4 @@ public interface CursoMapper {
     // Mapeo de listas y arrays
     List<CursoDTO> toDTOList(List<Curso> cursos);
 
-    List<CursoDTO> toDTOList(Curso[] cursos);
 }

@@ -1,5 +1,6 @@
 package controladores;
-
+import clases.PermisoUsuario;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -23,12 +24,36 @@ import javafx.stage.Stage;
 import javafx.fxml.FXMLLoader;
 
 import java.net.URL;
+import java.util.List;
 import java.util.ResourceBundle;
+import java.util.stream.Collectors;
 
+import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ConfigurableApplicationContext;
+
+import service.ClaseService;
+import service.SesionUsuarioService;
+import DTOs.Clase.ClaseDTO;
+import DTOs.Alumno.AlumnoDTO;
+
+@Component
 public class PanelClasesController implements Initializable {
 
+    @Autowired
+    private ConfigurableApplicationContext springContext;
+
+    @Autowired
+    private ClaseService claseService;
+
+    @Autowired
+    private SesionUsuarioService sesionUsuarioService;
+
     private final int FILAS_POR_PAGINA = 5;
-    private ObservableList<ClaseMock> datosTotales;
+    private ObservableList<ClaseDTO> datosTotales;
+    private boolean puedeCrearClases;
+    private boolean puedeEditarClases;
+    private boolean puedeBorrarClases;
 
     @FXML
     private Button btnNuevaClase;
@@ -40,22 +65,22 @@ public class PanelClasesController implements Initializable {
     private ComboBox<String> cbFiltro;
 
     @FXML
-    private TableColumn<ClaseMock, Void> colAcciones;
+    private TableColumn<ClaseDTO, Void> colAcciones;
 
     @FXML
-    private TableColumn<ClaseMock, String> colAlumnos;
+    private TableColumn<ClaseDTO, Object> colAlumnos;
 
     @FXML
-    private TableColumn<ClaseMock, String> colCurso;
+    private TableColumn<ClaseDTO, Object> colCurso;
 
     @FXML
-    private TableColumn<ClaseMock, String> colEstado;
+    private TableColumn<ClaseDTO, Object> colEstado;
 
     @FXML
-    private TableColumn<ClaseMock, String> colId;
+    private TableColumn<ClaseDTO, Long> colId;
 
     @FXML
-    private TableColumn<ClaseMock, String> colProfesor;
+    private TableColumn<ClaseDTO, Object> colProfesor;
 
     @FXML
     private Label lblMostrando;
@@ -64,146 +89,197 @@ public class PanelClasesController implements Initializable {
     private Pagination paginacion;
 
     @FXML
-    private TableView<ClaseMock> tablaClases;
+    private TableView<ClaseDTO> tablaClases;
 
     @FXML
     private TextField txtBuscar;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        // Inicializar ComboBox
+        if (!sesionUsuarioService.tienePermiso(PermisoUsuario.VER_CLASES)) {
+            Platform.runLater(this::volverInicioSinEvento);
+            return;
+        }
+
+        puedeCrearClases = sesionUsuarioService.tienePermiso(PermisoUsuario.CREAR_CLASES);
+        puedeEditarClases = sesionUsuarioService.tienePermiso(PermisoUsuario.EDITAR_CLASES);
+        puedeBorrarClases = sesionUsuarioService.tienePermiso(PermisoUsuario.BORRAR_CLASES);
         cbFiltro.getItems().addAll("Todas", "Activas", "Finalizadas");
 
-        // Configurar botón Nueva Clase
+        btnNuevaClase.setVisible(puedeCrearClases);
+        btnNuevaClase.setManaged(puedeCrearClases);
+
         btnNuevaClase.setOnAction(event -> {
+            if (!puedeCrearClases) {
+                return;
+            }
             try {
                 FXMLLoader loader = new FXMLLoader(getClass().getResource("/vistas/ModalCrearClase.fxml"));
+                loader.setControllerFactory(springContext::getBean);
                 Parent root = loader.load();
                 Stage stage = new Stage();
                 stage.initModality(Modality.APPLICATION_MODAL);
                 stage.setTitle("Crear Nueva Clase");
                 stage.setScene(new Scene(root));
                 stage.showAndWait();
+                cargarDatos();
             } catch (Exception e) {
                 e.printStackTrace();
             }
         });
 
-        // Configurar Columnas
         colId.setCellValueFactory(new PropertyValueFactory<>("id"));
-        colCurso.setCellValueFactory(new PropertyValueFactory<>("curso"));
-        colProfesor.setCellValueFactory(new PropertyValueFactory<>("profesor"));
 
-        // Configurar Columna Alumnos con icono
-        colAlumnos.setCellFactory(param -> new TableCell<ClaseMock, String>() {
+        colCurso.setCellValueFactory(new PropertyValueFactory<>("curso"));
+        colCurso.setCellFactory(param -> new TableCell<ClaseDTO, Object>() {
             @Override
-            protected void updateItem(String item, boolean empty) {
+            protected void updateItem(Object item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    var curso = (DTOs.Curso.CursoDTO) item;
+                    setText(curso.getNombre());
+                }
+            }
+        });
+
+        colProfesor.setCellValueFactory(new PropertyValueFactory<>("profesor"));
+        colProfesor.setCellFactory(param -> new TableCell<ClaseDTO, Object>() {
+            @Override
+            protected void updateItem(Object item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    var prof = (DTOs.Profesor.ProfesorDTO) item;
+                    setText(prof.getNombre());
+                }
+            }
+        });
+
+        colAlumnos.setCellValueFactory(new PropertyValueFactory<>("alumnos"));
+        colAlumnos.setCellFactory(param -> new TableCell<ClaseDTO, Object>() {
+            @Override
+            protected void updateItem(Object item, boolean empty) {
                 super.updateItem(item, empty);
                 if (empty || item == null) {
                     setText(null);
                     setGraphic(null);
                 } else {
-                    Label lbl = new Label("👥 " + item);
+                    List<AlumnoDTO> alumnos = (List<AlumnoDTO>) item;
+                    Label lbl = new Label("\uD83D\uDC65 " + alumnos.size());
                     lbl.setAlignment(Pos.CENTER);
                     lbl.setStyle("-fx-font-size: 14px; -fx-text-fill: #333;");
                     setGraphic(lbl);
                 }
             }
         });
-        colAlumnos.setCellValueFactory(new PropertyValueFactory<>("alumnos"));
 
-        // Configurar Columna Estado con iconos de color
-        colEstado.setCellFactory(param -> new TableCell<ClaseMock, String>() {
+        colEstado.setCellValueFactory(new PropertyValueFactory<>("finalizado"));
+        colEstado.setCellFactory(param -> new TableCell<ClaseDTO, Object>() {
             @Override
-            protected void updateItem(String item, boolean empty) {
+            protected void updateItem(Object item, boolean empty) {
                 super.updateItem(item, empty);
                 if (empty || item == null) {
                     setText(null);
                     setGraphic(null);
                 } else {
-                    Label lbl = new Label(item);
-                    if ("Activa".equals(item)) {
-                        lbl.setStyle("-fx-font-size: 14px; -fx-text-fill: #333;");
-                        Label icon = new Label("●");
+                    boolean finalizado = (Boolean) item;
+                    if (!finalizado) {
+                        Label icon = new Label("\u25CF");
                         icon.setStyle("-fx-text-fill: #5cb85c; -fx-font-size: 16px;");
+                        Label lbl = new Label("Activa");
+                        lbl.setStyle("-fx-font-size: 14px; -fx-text-fill: #333;");
                         HBox box = new HBox(5, icon, lbl);
                         box.setAlignment(Pos.CENTER);
                         setGraphic(box);
-                    } else if ("Finalizada".equals(item)) {
-                        lbl.setStyle("-fx-font-size: 14px; -fx-text-fill: #333;");
-                        Label icon = new Label("✔");
+                    } else {
+                        Label icon = new Label("\u2714");
                         icon.setStyle("-fx-text-fill: #999999; -fx-font-size: 14px;");
-                        // Simulating a circle background for the checkmark
                         HBox iconBox = new HBox(icon);
                         iconBox.setAlignment(Pos.CENTER);
-                        iconBox.setStyle(
-                                "-fx-background-color: #dcdcdc; -fx-background-radius: 10px; -fx-min-width: 18px; -fx-min-height: 18px; -fx-max-width: 18px; -fx-max-height: 18px;");
+                        iconBox.setStyle("-fx-background-color: #dcdcdc; -fx-background-radius: 10px; -fx-min-width: 18px; -fx-min-height: 18px; -fx-max-width: 18px; -fx-max-height: 18px;");
+                        Label lbl = new Label("Finalizada");
+                        lbl.setStyle("-fx-font-size: 14px; -fx-text-fill: #333;");
                         HBox box = new HBox(5, iconBox, lbl);
                         box.setAlignment(Pos.CENTER);
                         setGraphic(box);
-                    } else {
-                        setGraphic(new Label(item));
                     }
                 }
             }
         });
-        colEstado.setCellValueFactory(new PropertyValueFactory<>("estado"));
 
-        // Configurar Columna de Acciones con Botones Editar/Eliminar/Alumnos
-        colAcciones.setCellFactory(param -> new TableCell<ClaseMock, Void>() {
-            private final Button btnEditar = new Button("✎");
-            private final Button btnEliminar = new Button("🗑");
-            private final Button btnAlumnos = new Button("👥");
-            private final HBox pane = new HBox(15, btnEditar, btnEliminar, btnAlumnos);
+        colAcciones.setCellFactory(param -> new TableCell<ClaseDTO, Void>() {
+            private final Button btnEditar = new Button("\u270E");
+            private final Button btnEliminar = new Button("\uD83D\uDDD1");
+            private final HBox pane = new HBox(15, btnEditar, btnEliminar);
 
             {
                 btnEditar.setStyle(
                         "-fx-background-color: transparent; -fx-text-fill: #28547b; -fx-font-size: 16px; -fx-cursor: hand;");
                 btnEliminar.setStyle(
                         "-fx-background-color: transparent; -fx-text-fill: #d9534f; -fx-font-size: 16px; -fx-cursor: hand;");
-                btnAlumnos.setStyle(
-                        "-fx-background-color: transparent; -fx-text-fill: #28547b; -fx-font-size: 16px; -fx-cursor: hand;");
                 pane.setAlignment(Pos.CENTER);
 
                 btnEditar.setOnAction(event -> {
-                    ClaseMock clase = getTableView().getItems().get(getIndex());
-                    System.out.println("Editar clase " + clase.getId());
+                    ClaseDTO clase = getTableView().getItems().get(getIndex());
+                    try {
+                        FXMLLoader loader = new FXMLLoader(getClass().getResource("/vistas/ModalCrearClase.fxml"));
+                        loader.setControllerFactory(springContext::getBean);
+                        Parent root = loader.load();
+
+                        ModalCrearClaseController controller = loader.getController();
+                        controller.preLoadData(clase);
+
+                        Stage stage = new Stage();
+                        stage.initModality(Modality.APPLICATION_MODAL);
+                        stage.setTitle("Editar Clase");
+                        stage.setScene(new Scene(root));
+                        stage.showAndWait();
+                        cargarDatos();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
                 });
 
                 btnEliminar.setOnAction(event -> {
-                    ClaseMock clase = getTableView().getItems().get(getIndex());
-                    System.out.println("Eliminar clase " + clase.getId());
-                });
-
-                btnAlumnos.setOnAction(event -> {
-                    ClaseMock clase = getTableView().getItems().get(getIndex());
-                    System.out.println("Gestionar alumnos clase " + clase.getId());
+                    ClaseDTO clase = getTableView().getItems().get(getIndex());
+                    try {
+                        claseService.borrar(clase.getId());
+                        cargarDatos();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
                 });
             }
 
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty) {
+                if (empty || (!puedeEditarClases && !puedeBorrarClases)) {
                     setGraphic(null);
                 } else {
+                    btnEditar.setVisible(puedeEditarClases);
+                    btnEditar.setManaged(puedeEditarClases);
+                    btnEliminar.setVisible(puedeBorrarClases);
+                    btnEliminar.setManaged(puedeBorrarClases);
                     setGraphic(pane);
                 }
             }
         });
 
-        // Cargar Datos Totales Mock
-        datosTotales = FXCollections.observableArrayList(
-                new ClaseMock("201", "Introducción a Python", "Prof. Ana García", "25", "Activa"),
-                new ClaseMock("202", "Desarrollo Web Avanzado", "Prof. Carlos Pérez", "18", "Finalizada"),
-                new ClaseMock("203", "Machine Learning Basics", "Prof. Luis Gómez", "30", "Activa"),
-                new ClaseMock("204", "Introducción a SQL", "Prof. Elena Ruiz", "22", "Activa"),
-                new ClaseMock("205", "Big Data Analytics", "Prof. Javier Sanz", "15", "Finalizada"),
-                new ClaseMock("206", "React para Principiantes", "Prof. Juan Pérez", "20", "Activa"),
-                new ClaseMock("207", "Spring Boot Microservicios", "Prof. Ana López", "12", "Activa"),
-                new ClaseMock("208", "Kotlin Android", "Prof. Diego Gómez", "10", "Finalizada"));
+        cargarDatos();
+    }
 
-        configurarPaginacion();
+    public void cargarDatos() {
+        try {
+            List<ClaseDTO> lista = claseService.listar();
+            datosTotales = FXCollections.observableArrayList(lista);
+            configurarPaginacion();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private void configurarPaginacion() {
@@ -229,8 +305,13 @@ public class PanelClasesController implements Initializable {
 
     @FXML
     void volverInicio(ActionEvent event) {
+        volverInicioSinEvento();
+    }
+
+    private void volverInicioSinEvento() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/vistas/PanelInicio.fxml"));
+            loader.setControllerFactory(springContext::getBean);
             Parent root = loader.load();
             Stage stage = (Stage) btnVolver.getScene().getWindow();
             stage.setTitle("CursoTeca - Panel de Inicio");
@@ -238,43 +319,6 @@ public class PanelClasesController implements Initializable {
             stage.show();
         } catch (Exception e) {
             e.printStackTrace();
-        }
-    }
-
-    // Clase interna para los datos mockeados
-    public static class ClaseMock {
-        private String id;
-        private String curso;
-        private String profesor;
-        private String alumnos;
-        private String estado;
-
-        public ClaseMock(String id, String curso, String profesor, String alumnos, String estado) {
-            this.id = id;
-            this.curso = curso;
-            this.profesor = profesor;
-            this.alumnos = alumnos;
-            this.estado = estado;
-        }
-
-        public String getId() {
-            return id;
-        }
-
-        public String getCurso() {
-            return curso;
-        }
-
-        public String getProfesor() {
-            return profesor;
-        }
-
-        public String getAlumnos() {
-            return alumnos;
-        }
-
-        public String getEstado() {
-            return estado;
         }
     }
 }

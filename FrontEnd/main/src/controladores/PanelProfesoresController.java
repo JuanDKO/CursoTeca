@@ -1,5 +1,6 @@
 package controladores;
-
+import clases.PermisoUsuario;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -8,7 +9,9 @@ import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.CustomMenuItem;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.Pagination;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -23,12 +26,36 @@ import javafx.stage.Stage;
 import javafx.fxml.FXMLLoader;
 
 import java.net.URL;
+import java.util.List;
 import java.util.ResourceBundle;
+import java.util.stream.Collectors;
 
+import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ConfigurableApplicationContext;
+
+import service.ProfesorService;
+import service.SesionUsuarioService;
+import DTOs.Profesor.ProfesorDTO;
+import DTOs.Curso.CursoDTO;
+
+@Component
 public class PanelProfesoresController implements Initializable {
 
+    @Autowired
+    private ConfigurableApplicationContext springContext;
+
+    @Autowired
+    private ProfesorService profesorService;
+
+    @Autowired
+    private SesionUsuarioService sesionUsuarioService;
+
     private final int FILAS_POR_PAGINA = 5;
-    private ObservableList<ProfesorMock> datosTotales;
+    private ObservableList<ProfesorDTO> datosTotales;
+    private boolean puedeCrearProfesores;
+    private boolean puedeEditarProfesores;
+    private boolean puedeBorrarProfesores;
 
     @FXML
     private Button btnNuevoProfesor;
@@ -40,22 +67,25 @@ public class PanelProfesoresController implements Initializable {
     private ComboBox<String> cbFiltro;
 
     @FXML
-    private TableColumn<ProfesorMock, Void> colAcciones;
+    private TableColumn<ProfesorDTO, Void> colAcciones;
 
     @FXML
-    private TableColumn<ProfesorMock, String> colCorreo;
+    private TableColumn<ProfesorDTO, String> colCorreo;
 
     @FXML
-    private TableColumn<ProfesorMock, String> colCursos;
+    private TableColumn<ProfesorDTO, Object> colCursos;
 
     @FXML
-    private TableColumn<ProfesorMock, String> colDni;
+    private TableColumn<ProfesorDTO, Object> colClases;
 
     @FXML
-    private TableColumn<ProfesorMock, String> colId;
+    private TableColumn<ProfesorDTO, String> colDni;
 
     @FXML
-    private TableColumn<ProfesorMock, String> colNombre;
+    private TableColumn<ProfesorDTO, Long> colId;
+
+    @FXML
+    private TableColumn<ProfesorDTO, String> colNombre;
 
     @FXML
     private Label lblMostrando;
@@ -64,61 +94,112 @@ public class PanelProfesoresController implements Initializable {
     private Pagination paginacion;
 
     @FXML
-    private TableView<ProfesorMock> tablaProfesores;
+    private TableView<ProfesorDTO> tablaProfesores;
 
     @FXML
     private TextField txtBuscar;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        // Inicializar ComboBox
+        if (!sesionUsuarioService.tienePermiso(PermisoUsuario.VER_PROFESORES)) {
+            Platform.runLater(this::volverInicioSinEvento);
+            return;
+        }
+
+        puedeCrearProfesores = sesionUsuarioService.tienePermiso(PermisoUsuario.CREAR_PROFESORES);
+        puedeEditarProfesores = sesionUsuarioService.tienePermiso(PermisoUsuario.EDITAR_PROFESORES);
+        puedeBorrarProfesores = sesionUsuarioService.tienePermiso(PermisoUsuario.BORRAR_PROFESORES);
         cbFiltro.getItems().addAll("Todos", "Activos", "Inactivos");
 
-        // Configurar botón Nuevo Profesor
+        btnNuevoProfesor.setVisible(puedeCrearProfesores);
+        btnNuevoProfesor.setManaged(puedeCrearProfesores);
+
         btnNuevoProfesor.setOnAction(event -> {
+            if (!puedeCrearProfesores) {
+                return;
+            }
             try {
                 FXMLLoader loader = new FXMLLoader(getClass().getResource("/vistas/ModalCrearProfesor.fxml"));
+                loader.setControllerFactory(springContext::getBean);
                 Parent root = loader.load();
                 Stage stage = new Stage();
                 stage.initModality(Modality.APPLICATION_MODAL);
                 stage.setTitle("Crear Nuevo Profesor");
                 stage.setScene(new Scene(root));
                 stage.showAndWait();
+                cargarDatos();
             } catch (Exception e) {
                 e.printStackTrace();
             }
         });
 
-        // Configurar Columnas
         colId.setCellValueFactory(new PropertyValueFactory<>("id"));
         colNombre.setCellValueFactory(new PropertyValueFactory<>("nombre"));
-        colCorreo.setCellValueFactory(new PropertyValueFactory<>("correo"));
-        colDni.setCellValueFactory(new PropertyValueFactory<>("dni"));
+        colCorreo.setCellValueFactory(new PropertyValueFactory<>("correoElectronico"));
+        colDni.setCellValueFactory(new PropertyValueFactory<>("DNI"));
+        colCursos.setCellValueFactory(new PropertyValueFactory<>("cursosEnseñables"));
 
-        // Configurar Columna Cursos Cualificados con icono
-        colCursos.setCellFactory(param -> new TableCell<ProfesorMock, String>() {
+        colCursos.setCellFactory(param -> new TableCell<ProfesorDTO, Object>() {
             @Override
-            protected void updateItem(String item, boolean empty) {
+            protected void updateItem(Object item, boolean empty) {
                 super.updateItem(item, empty);
                 if (empty || item == null) {
                     setText(null);
                     setGraphic(null);
                 } else {
-                    Label lbl = new Label("(" + item + ") Ver ");
-                    lbl.setStyle("-fx-font-size: 14px; -fx-text-fill: #333;");
-                    Label icon = new Label("👁");
-                    icon.setStyle("-fx-text-fill: #28547b; -fx-font-size: 16px; -fx-cursor: hand;");
-
-                    HBox box = new HBox(2, lbl, icon);
-                    box.setAlignment(Pos.CENTER);
-                    setGraphic(box);
+                    List<CursoDTO> cursos = (List<CursoDTO>) item;
+                    if (cursos.isEmpty()) {
+                        setText("-");
+                        setGraphic(null);
+                    } else {
+                        setText(null);
+                        MenuButton btn = new MenuButton("Ver (" + cursos.size() + ")");
+                        btn.setStyle("-fx-background-color: #28547b; -fx-text-fill: white; -fx-text-base-color: white; -fx-mark-color: white; -fx-background-radius: 5; -fx-cursor: hand; -fx-font-size: 12px; -fx-font-weight: bold;");
+                        for (CursoDTO c : cursos) {
+                            Label lbl = new Label(c.getNombre());
+                            lbl.setStyle("-fx-padding: 4 10; -fx-font-size: 13px; -fx-text-fill: #333;");
+                            CustomMenuItem mi = new CustomMenuItem(lbl, false);
+                            btn.getItems().add(mi);
+                        }
+                        setGraphic(btn);
+                    }
                 }
             }
         });
-        colCursos.setCellValueFactory(new PropertyValueFactory<>("cursos"));
 
-        // Configurar Columna de Acciones con Botones Editar/Eliminar
-        colAcciones.setCellFactory(param -> new TableCell<ProfesorMock, Void>() {
+        colClases.setCellValueFactory(new PropertyValueFactory<>("clasesActuales"));
+
+        colClases.setCellFactory(param -> new TableCell<ProfesorDTO, Object>() {
+            @Override
+            protected void updateItem(Object item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    List<String> clases = (List<String>) item;
+                    if (clases.isEmpty()) {
+                        setText("Sin clases");
+                        setGraphic(null);
+                        setStyle("-fx-text-fill: #999;");
+                    } else {
+                        setText(null);
+                        setStyle("");
+                        MenuButton btn = new MenuButton("Ver (" + clases.size() + ")");
+                        btn.setStyle("-fx-background-color: #5cb85c; -fx-text-fill: white; -fx-text-base-color: white; -fx-mark-color: white; -fx-background-radius: 5; -fx-cursor: hand; -fx-font-size: 12px; -fx-font-weight: bold;");
+                        for (String nombre : clases) {
+                            Label lbl = new Label(nombre);
+                            lbl.setStyle("-fx-padding: 4 10; -fx-font-size: 13px; -fx-text-fill: #333;");
+                            CustomMenuItem mi = new CustomMenuItem(lbl, false);
+                            btn.getItems().add(mi);
+                        }
+                        setGraphic(btn);
+                    }
+                }
+            }
+        });
+
+        colAcciones.setCellFactory(param -> new TableCell<ProfesorDTO, Void>() {
             private final Button btnEditar = new Button("✎");
             private final Button btnEliminar = new Button("🗑");
             private final HBox pane = new HBox(15, btnEditar, btnEliminar);
@@ -131,38 +212,63 @@ public class PanelProfesoresController implements Initializable {
                 pane.setAlignment(Pos.CENTER);
 
                 btnEditar.setOnAction(event -> {
-                    ProfesorMock prof = getTableView().getItems().get(getIndex());
-                    System.out.println("Editar profesor " + prof.getId());
+                    ProfesorDTO prof = getTableView().getItems().get(getIndex());
+                    try {
+                        FXMLLoader loader = new FXMLLoader(getClass().getResource("/vistas/ModalCrearProfesor.fxml"));
+                        loader.setControllerFactory(springContext::getBean);
+                        Parent root = loader.load();
+
+                        ModalCrearProfesorController controller = loader.getController();
+                        controller.preLoadData(prof);
+
+                        Stage stage = new Stage();
+                        stage.initModality(Modality.APPLICATION_MODAL);
+                        stage.setTitle("Editar Profesor");
+                        stage.setScene(new Scene(root));
+                        stage.showAndWait();
+                        cargarDatos();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
                 });
 
                 btnEliminar.setOnAction(event -> {
-                    ProfesorMock prof = getTableView().getItems().get(getIndex());
-                    System.out.println("Eliminar profesor " + prof.getId());
+                    ProfesorDTO prof = getTableView().getItems().get(getIndex());
+                    try {
+                        profesorService.borrar(prof.getId());
+                        cargarDatos();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
                 });
             }
 
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty) {
+                if (empty || (!puedeEditarProfesores && !puedeBorrarProfesores)) {
                     setGraphic(null);
                 } else {
+                    btnEditar.setVisible(puedeEditarProfesores);
+                    btnEditar.setManaged(puedeEditarProfesores);
+                    btnEliminar.setVisible(puedeBorrarProfesores);
+                    btnEliminar.setManaged(puedeBorrarProfesores);
                     setGraphic(pane);
                 }
             }
         });
 
-        // Cargar Datos Totales Mock
-        datosTotales = FXCollections.observableArrayList(
-                new ProfesorMock("301", "Juan Pérez García", "juan.perez@eduquest.es", "12345678A", "4"),
-                new ProfesorMock("302", "Ana López Fernández", "ana.lopez@eduquest.es", "87654321B", "2"),
-                new ProfesorMock("303", "Carlos Rodríguez Ruiz", "carlos.rodriguez@eduquest.es", "13579246C", "5"),
-                new ProfesorMock("304", "Elena Martínez Sánchez", "elena.martinez@eduquest.es", "24680135D", "3"),
-                new ProfesorMock("305", "Luis García Martín", "luis.garcia@eduquest.es", "98765432E", "4"),
-                new ProfesorMock("306", "Sofía Robles", "sofia.r@eduquest.es", "45678901F", "2"),
-                new ProfesorMock("307", "Andrés Iniesta", "andres.i@eduquest.es", "56789012G", "1"));
+        cargarDatos();
+    }
 
-        configurarPaginacion();
+    public void cargarDatos() {
+        try {
+            List<ProfesorDTO> lista = profesorService.listar();
+            datosTotales = FXCollections.observableArrayList(lista);
+            configurarPaginacion();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private void configurarPaginacion() {
@@ -189,8 +295,13 @@ public class PanelProfesoresController implements Initializable {
 
     @FXML
     void volverInicio(ActionEvent event) {
+        volverInicioSinEvento();
+    }
+
+    private void volverInicioSinEvento() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/vistas/PanelInicio.fxml"));
+            loader.setControllerFactory(springContext::getBean);
             Parent root = loader.load();
             Stage stage = (Stage) btnVolver.getScene().getWindow();
             stage.setTitle("CursoTeca - Panel de Inicio");
@@ -198,43 +309,6 @@ public class PanelProfesoresController implements Initializable {
             stage.show();
         } catch (Exception e) {
             e.printStackTrace();
-        }
-    }
-
-    // Clase interna para los datos mockeados
-    public static class ProfesorMock {
-        private String id;
-        private String nombre;
-        private String correo;
-        private String dni;
-        private String cursos;
-
-        public ProfesorMock(String id, String nombre, String correo, String dni, String cursos) {
-            this.id = id;
-            this.nombre = nombre;
-            this.correo = correo;
-            this.dni = dni;
-            this.cursos = cursos;
-        }
-
-        public String getId() {
-            return id;
-        }
-
-        public String getNombre() {
-            return nombre;
-        }
-
-        public String getCorreo() {
-            return correo;
-        }
-
-        public String getDni() {
-            return dni;
-        }
-
-        public String getCursos() {
-            return cursos;
         }
     }
 }

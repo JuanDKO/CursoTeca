@@ -22,5 +22,4 @@ public interface ClaseMapper {
     // Mapeo de listas y arrays
     List<ClaseDTO> toDTOList(List<Clase> clases);
 
-    List<ClaseDTO> toDTOList(Clase[] clases);
 }
