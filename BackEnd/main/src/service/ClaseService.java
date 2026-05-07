@@ -18,6 +18,11 @@ import repositorios.ProfesorRepository;
 import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Servicio encargado de la lógica de negocio para la gestión de {@link clases.Clase}.
+ * Proporciona operaciones para listar, crear, actualizar y borrar clases activas,
+ * así como la gestión de su profesor, curso y alumnos asociados.
+ */
 @Service
 @Transactional
 @Getter
@@ -29,20 +34,31 @@ public class ClaseService {
     private final AlumnoRepository alumnoRepository;
     private final ClaseMapper claseMapper;
 
-    //GET
+    /**
+     * Obtiene la lista de todas las clases activas e inactivas.
+     * @return Lista de clases en formato DTO.
+     */
     public List<ClaseDTO> listar() {
         List<Clase> clases = claseRepository.findAll().stream().toList();
         return claseMapper.toDTOList(clases);
     }
 
-    //Get{Id}
+    /**
+     * Obtiene una clase específica por su ID.
+     * @param id Identificador de la clase.
+     * @return La clase en formato DTO.
+     */
     public ClaseDTO listarPorId(long id) {
         Clase clase = claseRepository.findById(id).
                 orElseThrow(() -> new RuntimeException("Clase no encontrada"));
         return claseMapper.toDTO(clase);
     }
 
-    //POST
+    /**
+     * Crea una nueva clase asignándole un curso, profesor y alumnos.
+     * @param crear DTO con los datos de la nueva clase.
+     * @return La clase creada en formato DTO.
+     */
     public ClaseDTO crear(ClaseCreateDTO crear) {
         Clase clase = new Clase();
 
@@ -66,7 +82,12 @@ public class ClaseService {
         return claseMapper.toDTO(guardar);
     }
 
-    //PUT{Id}
+    /**
+     * Actualiza los datos de una clase existente.
+     * @param id Identificador de la clase.
+     * @param dto DTO con los datos a actualizar.
+     * @return La clase actualizada en formato DTO.
+     */
     public ClaseDTO update(Long id, ClaseCreateDTO dto) {
         Clase existe = claseRepository.findById(id).
                 orElseThrow(() -> new RuntimeException("Clase no encontrada"));
@@ -91,7 +112,10 @@ public class ClaseService {
         return claseMapper.toDTO(actual);
     }
 
-    //DELETE{id}
+    /**
+     * Elimina una clase del sistema.
+     * @param id Identificador de la clase a eliminar.
+     */
     public void borrar(long id){
         if (!claseRepository.existsById(id)) {
             throw new RuntimeException("La clase de id: " + id + " no existe");

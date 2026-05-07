@@ -14,7 +14,12 @@ public class CursoDTO {
     private long id;
     private String nombre;
     private float precio;
-    private String duracion;
+    private int duracionCantidad;
+    private String duracionUnidad;
+
+    public String getDuracion() {
+        return duracionCantidad + " " + (duracionUnidad != null ? duracionUnidad : "");
+    }
 
     @JsonManagedReference
     private List<CursoDTO> cursosRequeridos;

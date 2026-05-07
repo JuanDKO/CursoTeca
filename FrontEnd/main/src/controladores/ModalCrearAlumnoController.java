@@ -1,23 +1,32 @@
 package controladores;
 
+import DTOs.Alumno.AlumnoCreateDTO;
+import DTOs.Alumno.AlumnoDTO;
+import DTOs.Cliente.ClienteDTO;
+import DTOs.Curso.CursoDTO;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
-
+import javafx.util.StringConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-
 import service.AlumnoService;
-import DTOs.Alumno.AlumnoDTO;
-import DTOs.Alumno.AlumnoCreateDTO;
-import DTOs.Curso.CursoDTO;
+import service.ClienteService;
+import service.CursoService;
 
 import java.net.URL;
+import java.util.List;
 import java.util.ResourceBundle;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Component
 public class ModalCrearAlumnoController implements Initializable {
@@ -25,8 +34,17 @@ public class ModalCrearAlumnoController implements Initializable {
     @Autowired
     private AlumnoService alumnoService;
 
+    @Autowired
+    private CursoService cursoService;
+
+    @Autowired
+    private ClienteService clienteService;
+
     @FXML
     private Label lblTitulo;
+
+    @FXML
+    private TextField txtNombre;
 
     @FXML
     private TextField txtApellido1;
@@ -35,22 +53,93 @@ public class ModalCrearAlumnoController implements Initializable {
     private TextField txtApellido2;
 
     @FXML
-    private TextField txtClientePadre;
-
-    @FXML
     private TextField txtCorreo;
 
     @FXML
-    private TextField txtCursos;
+    private ComboBox<CursoDTO> cbBuscadorCursos;
 
     @FXML
-    private TextField txtNombre;
+    private ListView<CursoDTO> listCursosAsignados;
 
+    @FXML
+    private ComboBox<ClienteDTO> cbClientePadre;
+
+    private List<CursoDTO> todosLosCursos;
+    private List<ClienteDTO> todosLosClientes;
+    private ObservableList<CursoDTO> cursosAsignados;
     private Long idEditando = null;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         idEditando = null;
+        cursosAsignados = FXCollections.observableArrayList();
+        listCursosAsignados.setItems(cursosAsignados);
+
+        listCursosAsignados.setCellFactory(param -> new ListCell<CursoDTO>() {
+            @Override
+            protected void updateItem(CursoDTO item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    setText(item.getNombre());
+                    setOnMouseClicked(event -> {
+                        if (event.getClickCount() == 2) {
+                            cursosAsignados.remove(item);
+                        }
+                    });
+                }
+            }
+        });
+
+        todosLosCursos = cursoService.listar();
+        todosLosClientes = clienteService.listar();
+
+        cbBuscadorCursos.setConverter(new StringConverter<CursoDTO>() {
+            @Override
+            public String toString(CursoDTO object) {
+                return object != null ? object.getNombre() : "";
+            }
+
+            @Override
+            public CursoDTO fromString(String string) {
+                return buscarCursoPorTexto(string);
+            }
+        });
+
+        cbClientePadre.setConverter(new StringConverter<ClienteDTO>() {
+            @Override
+            public String toString(ClienteDTO object) {
+                return object != null ? object.getNombre() : "";
+            }
+
+            @Override
+            public ClienteDTO fromString(String string) {
+                return buscarClientePorTexto(string);
+            }
+        });
+
+        cbBuscadorCursos.setItems(FXCollections.observableArrayList(todosLosCursos));
+        cbClientePadre.setItems(FXCollections.observableArrayList(todosLosClientes));
+
+        cbBuscadorCursos.getEditor().setOnKeyReleased(event -> {
+            String filtro = cbBuscadorCursos.getEditor().getText();
+            List<CursoDTO> filtrados = todosLosCursos.stream()
+                    .filter(curso -> curso.getNombre().toLowerCase().contains(normalizar(filtro)))
+                    .collect(Collectors.toList());
+            cbBuscadorCursos.setItems(FXCollections.observableArrayList(filtrados));
+            cbBuscadorCursos.show();
+        });
+
+        cbClientePadre.getEditor().setOnKeyReleased(event -> {
+            String filtro = cbClientePadre.getEditor().getText();
+            List<ClienteDTO> filtrados = todosLosClientes.stream()
+                    .filter(cliente -> cliente.getNombre().toLowerCase().contains(normalizar(filtro)))
+                    .collect(Collectors.toList());
+            cbClientePadre.setItems(FXCollections.observableArrayList(filtrados));
+            cbClientePadre.show();
+        });
     }
 
     public void preLoadData(AlumnoDTO alumno) {
@@ -60,14 +149,38 @@ public class ModalCrearAlumnoController implements Initializable {
         txtApellido1.setText(alumno.getApellido1());
         txtApellido2.setText(alumno.getApellido2());
         txtCorreo.setText(alumno.getCorreoElectronico());
+
         if (alumno.getClientePadre() != null) {
-            txtClientePadre.setText(String.valueOf(alumno.getClientePadre().getId()));
+            ClienteDTO clienteSeleccionado = todosLosClientes.stream()
+                    .filter(c -> c.getId() == alumno.getClientePadre().getId())
+                    .findFirst()
+                    .orElse(alumno.getClientePadre());
+            cbClientePadre.setValue(clienteSeleccionado);
         }
+
         if (alumno.getCursosRealizados() != null) {
-            String ids = alumno.getCursosRealizados().stream()
-                    .map(c -> String.valueOf(c.getId()))
-                    .collect(Collectors.joining(","));
-            txtCursos.setText(ids);
+            cursosAsignados.setAll(alumno.getCursosRealizados());
+        }
+    }
+
+    @FXML
+    void agregarCurso(ActionEvent event) {
+        CursoDTO seleccionado = cbBuscadorCursos.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            seleccionado = buscarCursoPorTexto(cbBuscadorCursos.getEditor().getText());
+        }
+
+        if (seleccionado != null) {
+            long idSeleccionado = seleccionado.getId();
+            boolean yaAsignado = cursosAsignados.stream()
+                    .anyMatch(curso -> curso.getId() == idSeleccionado);
+            if (yaAsignado) {
+                return;
+            }
+
+            cursosAsignados.add(seleccionado);
+            cbBuscadorCursos.getSelectionModel().clearSelection();
+            cbBuscadorCursos.getEditor().clear();
         }
     }
 
@@ -85,17 +198,16 @@ public class ModalCrearAlumnoController implements Initializable {
             dto.setApellido2(txtApellido2.getText());
             dto.setCorreoElectronico(txtCorreo.getText());
 
-            if (txtClientePadre.getText() != null && !txtClientePadre.getText().isBlank()) {
-                dto.setClientePadreID(Long.parseLong(txtClientePadre.getText().trim()));
-            }
+            dto.setCursosRealizadosID(
+                    cursosAsignados.stream().map(CursoDTO::getId).collect(Collectors.toList())
+            );
 
-            if (txtCursos.getText() != null && !txtCursos.getText().isBlank()) {
-                var ids = java.util.Arrays.stream(txtCursos.getText().split(","))
-                        .map(String::trim)
-                        .filter(s -> !s.isEmpty())
-                        .map(Long::parseLong)
-                        .collect(Collectors.toList());
-                dto.setCursosRealizadosID(ids);
+            ClienteDTO clienteSeleccionado = cbClientePadre.getSelectionModel().getSelectedItem();
+            if (clienteSeleccionado == null) {
+                clienteSeleccionado = buscarClientePorTexto(cbClientePadre.getEditor().getText());
+            }
+            if (clienteSeleccionado != null) {
+                dto.setClientePadreID(clienteSeleccionado.getId());
             }
 
             if (idEditando != null) {
@@ -107,6 +219,24 @@ public class ModalCrearAlumnoController implements Initializable {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private CursoDTO buscarCursoPorTexto(String texto) {
+        return todosLosCursos.stream()
+                .filter(curso -> curso.getNombre().equalsIgnoreCase(texto == null ? "" : texto.trim()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private ClienteDTO buscarClientePorTexto(String texto) {
+        return todosLosClientes.stream()
+                .filter(cliente -> cliente.getNombre().equalsIgnoreCase(texto == null ? "" : texto.trim()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private String normalizar(String valor) {
+        return valor == null ? "" : valor.toLowerCase();
     }
 
     private void cerrarVentana() {

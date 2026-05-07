@@ -14,7 +14,8 @@ import java.util.List;
 public class CursoCreateDTO {
     private String nombre;
     private float precio;
-    private String duracion;
+    private int duracionCantidad;
+    private String duracionUnidad;
 
     //PROVISIONAL
     @JsonManagedReference

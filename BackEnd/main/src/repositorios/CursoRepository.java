@@ -29,4 +29,8 @@ public interface CursoRepository extends JpaRepository<Curso,Long> {
     @Modifying
     @Query(value = "DELETE FROM clases_activas WHERE curso_id = ?1", nativeQuery = true)
     void eliminarDependenciasClase(long id);
+
+    @Modifying
+    @Query(value = "UPDATE clientes SET curso_pedido_id = NULL WHERE curso_pedido_id = ?1", nativeQuery = true)
+    void eliminarDependenciasCliente(long id);
 }

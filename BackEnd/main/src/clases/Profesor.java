@@ -7,13 +7,20 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * Entidad que representa a un profesor en la plataforma.
+ * Hereda de {@link Persona}. Un profesor está cualificado para enseñar
+ * ciertos cursos y puede impartir múltiples clases.
+ */
 @Entity
 @Table(name = "Profesores")
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class Profesor extends Persona{
-    //Cursos que el profesor esta cualificado para enseñar
+    /**
+     * Lista de cursos que el profesor está cualificado para enseñar.
+     */
     @ManyToMany
     @JoinTable(
         name = "profesor_curso_ensenable",
@@ -22,7 +29,9 @@ public class Profesor extends Persona{
     )
     private List<Curso> cursosEnseñables;
 
-    //Clases que el profesor está impartiendo actualmente
+    /**
+     * Lista de clases que el profesor está impartiendo actualmente.
+     */
     @OneToMany(mappedBy = "profesor")
     private List<Clase> clasesActuales;
 }

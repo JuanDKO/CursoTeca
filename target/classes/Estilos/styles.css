@@ -152,6 +152,20 @@
     -fx-background-color: #4cae4c;
 }
 
+.btn-pdf {
+    -fx-background-color: #d9534f;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-padding: 8 18 8 18;
+    -fx-font-size: 14px;
+    -fx-cursor: hand;
+}
+
+.btn-pdf:hover {
+    -fx-background-color: #c9302c;
+}
+
 .table-container {
     -fx-background-color: white;
     -fx-background-radius: 15;

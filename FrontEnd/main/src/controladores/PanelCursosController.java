@@ -8,6 +8,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import service.CursoService;
+import service.PdfExportService;
 import DTOs.Curso.CursoDTO;
 import java.util.List;
 import javafx.scene.control.Button;
@@ -38,6 +39,12 @@ import org.springframework.context.ConfigurableApplicationContext;
 
 import service.SesionUsuarioService;
 
+/**
+ * Controlador de JavaFX para la gestión visual de Cursos ({@code PanelCursos.fxml}).
+ * Presenta una tabla con todos los cursos y sus pre-requisitos. Permite ordenar,
+ * buscar y aplicar filtros de precios. Además gestiona las operaciones de CRUD
+ * y la exportación de la ficha de curso a PDF.
+ */
 @Component
 public class PanelCursosController implements Initializable {
 
@@ -49,6 +56,9 @@ public class PanelCursosController implements Initializable {
 
     @Autowired
     private SesionUsuarioService sesionUsuarioService;
+
+    @Autowired
+    private PdfExportService pdfExportService;
 
     private final int FILAS_POR_PAGINA = 5;
     private List<CursoDTO> datosFuente;
@@ -159,18 +169,27 @@ public class PanelCursosController implements Initializable {
             }
         });
 
-        // Configurar Columna de Acciones con Botones Editar/Eliminar
+        // Configurar Columna de Acciones con Botones Editar/Eliminar/Imprimir
         colAcciones.setCellFactory(param -> new TableCell<CursoDTO, Void>() {
             private final Button btnEditar = new Button("✎");
             private final Button btnEliminar = new Button("🗑");
-            private final HBox pane = new HBox(10, btnEditar, btnEliminar);
+            private final Button btnImprimir = new Button("🖨");
+            private final HBox pane = new HBox(10, btnEditar, btnEliminar, btnImprimir);
 
             {
                 btnEditar.setStyle(
                         "-fx-background-color: transparent; -fx-text-fill: #28547b; -fx-font-size: 16px; -fx-cursor: hand;");
                 btnEliminar.setStyle(
                         "-fx-background-color: transparent; -fx-text-fill: #d9534f; -fx-font-size: 16px; -fx-cursor: hand;");
+                btnImprimir.setStyle(
+                        "-fx-background-color: transparent; -fx-text-fill: #6c757d; -fx-font-size: 16px; -fx-cursor: hand;");
+                btnImprimir.setTooltip(new javafx.scene.control.Tooltip("Imprimir ficha en PDF"));
                 pane.setAlignment(Pos.CENTER);
+
+                btnImprimir.setOnAction(event -> {
+                    CursoDTO curso = getTableView().getItems().get(getIndex());
+                    exportarPdfIndividual(curso);
+                });
 
                 btnEditar.setOnAction(event -> {
                     CursoDTO curso = getTableView().getItems().get(getIndex());
@@ -207,7 +226,7 @@ public class PanelCursosController implements Initializable {
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty || (!puedeEditarCursos && !puedeBorrarCursos)) {
+                if (empty) {
                     setGraphic(null);
                 } else {
                     btnEditar.setVisible(puedeEditarCursos);
@@ -224,6 +243,19 @@ public class PanelCursosController implements Initializable {
         cbFiltro.valueProperty().addListener((obs, oldVal, newVal) -> aplicarFiltros());
 
         cargarDatos();
+    }
+
+    private void exportarPdfIndividual(CursoDTO curso) {
+        if (curso == null) return;
+        Button anyButton = btnNuevoCurso != null ? btnNuevoCurso : btnVolver;
+        ExportadorPdfHelper.exportar(anyButton, "curso_" + curso.getId(), 1, destino -> {
+            try {
+                pdfExportService.exportarCursoIndividual(destino, curso,
+                        sesionUsuarioService.getDescripcionUsuarioActual());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
     }
 
     public void cargarDatos() {

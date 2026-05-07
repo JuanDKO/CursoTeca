@@ -18,6 +18,11 @@ import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Servicio encargado de la lógica de negocio para la gestión de {@link clases.Alumno}.
+ * Permite realizar operaciones CRUD (Crear, Leer, Actualizar, Borrar) y gestiona
+ * las relaciones con cursos y clientes.
+ */
 @Service
 @Transactional
 @Getter
@@ -29,7 +34,11 @@ public class AlumnoService {
     private final ClienteRepository clienteRepository;
     private final AlumnoMapper alumnoMapper;
 
-    //GET
+    /**
+     * Obtiene la lista de todos los alumnos registrados en el sistema.
+     * También mapea los cursos actuales en los que el alumno está activo.
+     * @return Lista de alumnos en formato DTO.
+     */
     public List<AlumnoDTO> listar() {
         List<Alumno> alumnos = alumnoRepository.findAll();
         List<AlumnoDTO> dtos = alumnoMapper.toDTOList(alumnos);
@@ -48,7 +57,11 @@ public class AlumnoService {
         return dtos;
     }
 
-    //Get{Id}
+    /**
+     * Obtiene un alumno específico por su ID.
+     * @param id Identificador del alumno.
+     * @return El alumno en formato DTO.
+     */
     public AlumnoDTO listarPorId(long id) {
         Alumno alumno = alumnoRepository.findById(id).
                 orElseThrow(() -> new RuntimeException("Alumno no encontrado"));
@@ -65,7 +78,11 @@ public class AlumnoService {
         return dto;
     }
 
-    //POST
+    /**
+     * Crea un nuevo alumno en la base de datos y establece sus relaciones.
+     * @param crear DTO con los datos del nuevo alumno.
+     * @return El alumno creado en formato DTO.
+     */
     public AlumnoDTO crear(AlumnoCreateDTO crear) {
         Alumno alumno = alumnoMapper.fromCreateUpdateDTO(crear);
 
@@ -83,7 +100,12 @@ public class AlumnoService {
         return alumnoMapper.toDTO(guardar);
     }
 
-    //PUT{Id}
+    /**
+     * Actualiza los datos de un alumno existente.
+     * @param id Identificador del alumno a actualizar.
+     * @param dto DTO con los nuevos datos.
+     * @return El alumno actualizado en formato DTO.
+     */
     public AlumnoDTO update(Long id, AlumnoCreateDTO dto) {
         Alumno existe = alumnoRepository.findById(id).
                 orElseThrow(() -> new RuntimeException("Alumno no encontrado"));
@@ -106,7 +128,10 @@ public class AlumnoService {
         return alumnoMapper.toDTO(actual);
     }
 
-    //DELETE{id}
+    /**
+     * Elimina un alumno del sistema tras limpiar sus relaciones con clases y cursos.
+     * @param id Identificador del alumno a eliminar.
+     */
     public void borrar(long id){
         if (!alumnoRepository.existsById(id)) {
             throw new RuntimeException("El alumno de id: " + id + " no existe");

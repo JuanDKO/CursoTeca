@@ -18,6 +18,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Servicio encargado de la lógica de negocio para la gestión de {@link clases.Cliente}.
+ * Proporciona métodos CRUD para manejar clientes (empresas) y su relación con
+ * los alumnos a los que patrocinan.
+ */
 @Service
 @Transactional
 @Getter
@@ -28,20 +33,31 @@ public class ClienteService {
     private final AlumnoRepository alumnoRepository;
     private final CursoRepository cursoRepository;
 
-    //GET
+    /**
+     * Obtiene la lista de todos los clientes.
+     * @return Lista de clientes en formato DTO.
+     */
     public List<ClienteDTO> listar() {
         List<Cliente> clientes = clienteRepository.findAll().stream().toList();
         return clienteMapper.toDTOList(clientes);
     }
 
-    //Get{Id}
+    /**
+     * Obtiene un cliente por su ID.
+     * @param id Identificador del cliente.
+     * @return El cliente en formato DTO.
+     */
     public ClienteDTO listarPorId(long id) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
         return clienteMapper.toDTO(cliente);
     }
 
-    //POST
+    /**
+     * Crea un nuevo cliente y sincroniza los alumnos asociados a este.
+     * @param crear DTO con los datos del nuevo cliente.
+     * @return El cliente creado en formato DTO.
+     */
     public ClienteDTO crear(ClienteCreateDTO crear) {
         Cliente cliente = clienteMapper.fromCreateUpdateDTO(crear);
         cliente.setCursoPedido(obtenerCursoPedido(crear.getCursoPedidoID()));
@@ -53,7 +69,12 @@ public class ClienteService {
         return listarPorId(guardado.getId());
     }
 
-    //PUT{Id}
+    /**
+     * Actualiza la información de un cliente existente.
+     * @param id Identificador del cliente.
+     * @param dto DTO con los datos actualizados.
+     * @return El cliente actualizado en formato DTO.
+     */
     public ClienteDTO update(Long id, ClienteCreateDTO dto) {
         Cliente existe = clienteRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Cliente no encontrado"));
@@ -68,7 +89,10 @@ public class ClienteService {
         return listarPorId(actual.getId());
     }
 
-    //DELETE{id}
+    /**
+     * Elimina a un cliente del sistema. Los alumnos asociados dejarán de tener un cliente asignado.
+     * @param id Identificador del cliente a eliminar.
+     */
     public void borrar(long id) {
         Cliente cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("El cliente de id: " + id + " no existe"));
@@ -80,6 +104,13 @@ public class ClienteService {
         for (Alumno alumno : alumnosAsignados) {
             alumno.setClientePadre(null);
         }
+
+        if (cliente.getAlumnos() != null) {
+            cliente.getAlumnos().clear();
+        }
+
+        alumnoRepository.saveAll(alumnosAsignados);
+        clienteRepository.flush();
 
         clienteRepository.delete(cliente);
     }

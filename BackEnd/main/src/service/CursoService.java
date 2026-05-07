@@ -17,6 +17,10 @@ import repositorios.CursoRepository;
 import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Servicio encargado de la lógica de negocio para la gestión de {@link clases.Curso}.
+ * Contiene operaciones para crear, consultar, modificar y borrar cursos de la plataforma.
+ */
 @Service
 @Transactional
 @Getter
@@ -25,20 +29,31 @@ public class CursoService {
     private final CursoRepository cursoRepository;
     private final CursoMapper cursoMapper;
 
-    //GET
+    /**
+     * Obtiene la lista de todos los cursos.
+     * @return Lista de cursos en formato DTO.
+     */
     public List<CursoDTO> listar() {
         List<Curso> cursos = cursoRepository.findAll().stream().toList();
         return cursoMapper.toDTOList(cursos);
     }
 
-    //Get{Id}
+    /**
+     * Obtiene un curso específico por su ID.
+     * @param id Identificador del curso.
+     * @return El curso en formato DTO.
+     */
     public CursoDTO listarPorId(long id) {
         Curso curso = cursoRepository.findById(id).
                 orElseThrow(() -> new RuntimeException("Alumno no encontrado"));
         return cursoMapper.toDTO(curso);
     }
 
-    //POST
+    /**
+     * Crea un nuevo curso con sus prerrequisitos (si los tiene).
+     * @param crear DTO con los datos del curso a crear.
+     * @return El curso creado en formato DTO.
+     */
     public CursoDTO crear(CursoCreateDTO crear) {
         Curso curso = cursoMapper.fromCreateUpdateDTO(crear);
         
@@ -52,7 +67,12 @@ public class CursoService {
         return cursoMapper.toDTO(guardar);
     }
 
-    //PUT{Id}
+    /**
+     * Actualiza la información de un curso existente.
+     * @param id Identificador del curso a actualizar.
+     * @param dto DTO con los datos actualizados.
+     * @return El curso actualizado en formato DTO.
+     */
     public CursoDTO update(Long id, CursoCreateDTO dto) {
         Curso existe = cursoRepository.findById(id).
                 orElseThrow(() -> new RuntimeException("Alumno no encontrado"));
@@ -70,7 +90,10 @@ public class CursoService {
         return cursoMapper.toDTO(actual);
     }
 
-    //DELETE{id}
+    /**
+     * Elimina un curso y limpia dependencias (alumnos, clases, prerrequisitos, profesores).
+     * @param id Identificador del curso a eliminar.
+     */
     public void borrar(long id){
         if (!cursoRepository.existsById(id)) {
             throw new RuntimeException("El alumno de id: " + id + " no existe");
@@ -81,6 +104,7 @@ public class CursoService {
             cursoRepository.eliminarDependenciasAlumno(id);
             cursoRepository.eliminarAlumnosDeClasesDelCurso(id);
             cursoRepository.eliminarDependenciasClase(id);
+            cursoRepository.eliminarDependenciasCliente(id);
             cursoRepository.deleteById(id);
         }
     }

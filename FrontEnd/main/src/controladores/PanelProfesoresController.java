@@ -34,11 +34,18 @@ import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
 
+import service.PdfExportService;
 import service.ProfesorService;
 import service.SesionUsuarioService;
 import DTOs.Profesor.ProfesorDTO;
 import DTOs.Curso.CursoDTO;
 
+/**
+ * Controlador de JavaFX para la gestión visual de Profesores ({@code PanelProfesores.fxml}).
+ * Muestra la información de los profesores incluyendo los cursos que pueden enseñar
+ * y las clases que tienen activas actualmente. Integra la creación, modificación,
+ * borrado y exportación a PDF.
+ */
 @Component
 public class PanelProfesoresController implements Initializable {
 
@@ -50,6 +57,9 @@ public class PanelProfesoresController implements Initializable {
 
     @Autowired
     private SesionUsuarioService sesionUsuarioService;
+
+    @Autowired
+    private PdfExportService pdfExportService;
 
     private final int FILAS_POR_PAGINA = 5;
     private ObservableList<ProfesorDTO> datosTotales;
@@ -202,14 +212,23 @@ public class PanelProfesoresController implements Initializable {
         colAcciones.setCellFactory(param -> new TableCell<ProfesorDTO, Void>() {
             private final Button btnEditar = new Button("✎");
             private final Button btnEliminar = new Button("🗑");
-            private final HBox pane = new HBox(15, btnEditar, btnEliminar);
+            private final Button btnImprimir = new Button("🖨");
+            private final HBox pane = new HBox(15, btnEditar, btnEliminar, btnImprimir);
 
             {
                 btnEditar.setStyle(
                         "-fx-background-color: transparent; -fx-text-fill: #28547b; -fx-font-size: 16px; -fx-cursor: hand;");
                 btnEliminar.setStyle(
                         "-fx-background-color: transparent; -fx-text-fill: #d9534f; -fx-font-size: 16px; -fx-cursor: hand;");
+                btnImprimir.setStyle(
+                        "-fx-background-color: transparent; -fx-text-fill: #6c757d; -fx-font-size: 16px; -fx-cursor: hand;");
+                btnImprimir.setTooltip(new javafx.scene.control.Tooltip("Imprimir ficha en PDF"));
                 pane.setAlignment(Pos.CENTER);
+
+                btnImprimir.setOnAction(event -> {
+                    ProfesorDTO p = getTableView().getItems().get(getIndex());
+                    exportarPdfIndividual(p);
+                });
 
                 btnEditar.setOnAction(event -> {
                     ProfesorDTO prof = getTableView().getItems().get(getIndex());
@@ -246,7 +265,7 @@ public class PanelProfesoresController implements Initializable {
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty || (!puedeEditarProfesores && !puedeBorrarProfesores)) {
+                if (empty) {
                     setGraphic(null);
                 } else {
                     btnEditar.setVisible(puedeEditarProfesores);
@@ -259,6 +278,19 @@ public class PanelProfesoresController implements Initializable {
         });
 
         cargarDatos();
+    }
+
+    private void exportarPdfIndividual(ProfesorDTO profesor) {
+        if (profesor == null) return;
+        Button anyButton = btnNuevoProfesor != null ? btnNuevoProfesor : btnVolver;
+        ExportadorPdfHelper.exportar(anyButton, "profesor_" + profesor.getId(), 1, destino -> {
+            try {
+                pdfExportService.exportarProfesorIndividual(destino, profesor,
+                        sesionUsuarioService.getDescripcionUsuarioActual());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
     }
 
     public void cargarDatos() {

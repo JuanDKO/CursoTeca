@@ -36,7 +36,10 @@ public class ModalCrearCursoController implements Initializable {
     private CursoService cursoService;
 
     @FXML
-    private TextField txtDuracion;
+    private TextField txtDuracionCantidad;
+
+    @FXML
+    private ComboBox<String> cbDuracionUnidad;
 
     @FXML
     private TextField txtNombre;
@@ -62,7 +65,8 @@ public class ModalCrearCursoController implements Initializable {
         lblTitulo.setText("Editar Curso");
         txtNombre.setText(curso.getNombre());
         txtPrecio.setText(String.valueOf(curso.getPrecio()));
-        txtDuracion.setText(curso.getDuracion());
+        txtDuracionCantidad.setText(String.valueOf(curso.getDuracionCantidad()));
+        cbDuracionUnidad.setValue(curso.getDuracionUnidad());
         if (curso.getCursosRequeridos() != null) {
             cursosAgregados.addAll(curso.getCursosRequeridos());
         }
@@ -75,9 +79,18 @@ public class ModalCrearCursoController implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        idEditando = null; // Reiniciar variable para evitar bugs de Singleton
+        idEditando = null;
+        cbDuracionUnidad.getItems().addAll("Semanas", "Meses", "Horas", "Dias");
+        cbDuracionUnidad.setValue("Semanas");
         cursosAgregados = FXCollections.observableArrayList();
         listCursosAgregados.setItems(cursosAgregados);
+
+        // Validación para que el campo de precio solo acepte números y un punto decimal
+        txtPrecio.textProperty().addListener((observable, oldValue, newValue) -> {
+            if (!newValue.matches("\\d*(\\.\\d*)?")) {
+                txtPrecio.setText(oldValue);
+            }
+        });
 
         // Configurar ListView para mostrar nombres y botón de eliminar
         listCursosAgregados.setCellFactory(param -> new ListCell<CursoDTO>() {
@@ -154,7 +167,8 @@ public class ModalCrearCursoController implements Initializable {
             CursoCreateDTO dto = new CursoCreateDTO();
             dto.setNombre(txtNombre.getText());
             dto.setPrecio(Float.parseFloat(txtPrecio.getText()));
-            dto.setDuracion(txtDuracion.getText());
+            dto.setDuracionCantidad(Integer.parseInt(txtDuracionCantidad.getText()));
+            dto.setDuracionUnidad(cbDuracionUnidad.getValue());
             
             // Recoger IDs de los cursos agregados
             List<Long> idsRequeridos = cursosAgregados.stream().map(CursoDTO::getId).collect(Collectors.toList());

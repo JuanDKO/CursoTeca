@@ -33,10 +33,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import service.ClaseService;
+import service.PdfExportService;
 import service.SesionUsuarioService;
 import DTOs.Clase.ClaseDTO;
 import DTOs.Alumno.AlumnoDTO;
 
+/**
+ * Controlador de JavaFX para la gestión visual de Clases ({@code PanelClases.fxml}).
+ * Muestra el listado de clases con su profesor, curso y alumnos asignados.
+ * Controla la creación, edición, borrado y exportación a PDF según los permisos.
+ */
 @Component
 public class PanelClasesController implements Initializable {
 
@@ -48,6 +54,9 @@ public class PanelClasesController implements Initializable {
 
     @Autowired
     private SesionUsuarioService sesionUsuarioService;
+
+    @Autowired
+    private PdfExportService pdfExportService;
 
     private final int FILAS_POR_PAGINA = 5;
     private ObservableList<ClaseDTO> datosTotales;
@@ -213,14 +222,23 @@ public class PanelClasesController implements Initializable {
         colAcciones.setCellFactory(param -> new TableCell<ClaseDTO, Void>() {
             private final Button btnEditar = new Button("\u270E");
             private final Button btnEliminar = new Button("\uD83D\uDDD1");
-            private final HBox pane = new HBox(15, btnEditar, btnEliminar);
+            private final Button btnImprimir = new Button("\uD83D\uDDA8");
+            private final HBox pane = new HBox(15, btnEditar, btnEliminar, btnImprimir);
 
             {
                 btnEditar.setStyle(
                         "-fx-background-color: transparent; -fx-text-fill: #28547b; -fx-font-size: 16px; -fx-cursor: hand;");
                 btnEliminar.setStyle(
                         "-fx-background-color: transparent; -fx-text-fill: #d9534f; -fx-font-size: 16px; -fx-cursor: hand;");
+                btnImprimir.setStyle(
+                        "-fx-background-color: transparent; -fx-text-fill: #6c757d; -fx-font-size: 16px; -fx-cursor: hand;");
+                btnImprimir.setTooltip(new javafx.scene.control.Tooltip("Imprimir ficha en PDF"));
                 pane.setAlignment(Pos.CENTER);
+
+                btnImprimir.setOnAction(event -> {
+                    ClaseDTO clase = getTableView().getItems().get(getIndex());
+                    exportarPdfIndividual(clase);
+                });
 
                 btnEditar.setOnAction(event -> {
                     ClaseDTO clase = getTableView().getItems().get(getIndex());
@@ -257,7 +275,7 @@ public class PanelClasesController implements Initializable {
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty || (!puedeEditarClases && !puedeBorrarClases)) {
+                if (empty) {
                     setGraphic(null);
                 } else {
                     btnEditar.setVisible(puedeEditarClases);
@@ -270,6 +288,19 @@ public class PanelClasesController implements Initializable {
         });
 
         cargarDatos();
+    }
+
+    private void exportarPdfIndividual(ClaseDTO clase) {
+        if (clase == null) return;
+        Button anyButton = btnNuevaClase != null ? btnNuevaClase : btnVolver;
+        ExportadorPdfHelper.exportar(anyButton, "clase_" + clase.getId(), 1, destino -> {
+            try {
+                pdfExportService.exportarClaseIndividual(destino, clase,
+                        sesionUsuarioService.getDescripcionUsuarioActual());
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
     }
 
     public void cargarDatos() {

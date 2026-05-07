@@ -7,17 +7,24 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * Entidad que representa una clase activa impartida por un profesor a un grupo de alumnos.
+ * Una clase es una instancia de un {@link Curso} en un momento determinado.
+ */
 @Entity
 @Table(name = "ClasesActivas")
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class Clase {
+    /** Identificador único de la clase. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
 
-    //Alumnos que atienden a esta clase
+    /** 
+     * Lista de alumnos que asisten a esta clase. 
+     */
     @ManyToMany
     @JoinTable(
         name = "clase_alumno",
@@ -26,16 +33,16 @@ public class Clase {
     )
     private List<Alumno> alumnos;
 
-    //ProfesorRepository que imparte la clase
+    /** Profesor responsable de impartir la clase. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "profesor_id")
     private Profesor profesor;
 
-    //Curso a impartir
+    /** Curso o materia que se imparte en esta clase. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "curso_id")
     private Curso curso;
 
-    //Compruba si el curso se ha finalizado
+    /** Indica si la clase (el curso lectivo) ha finalizado. */
     private boolean isFinalizado;
 }

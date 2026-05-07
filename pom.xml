@@ -82,6 +82,19 @@
 			<artifactId>mapstruct</artifactId>
 			<version>1.5.5.Final</version>
 		</dependency>
+
+		<!-- OpenPDF para generación de PDFs (LGPL, fork moderno de iText) -->
+		<dependency>
+			<groupId>com.github.librepdf</groupId>
+			<artifactId>openpdf</artifactId>
+			<version>1.3.30</version>
+		</dependency>
+
+		<!-- Spring Boot Starter Mail para enviar códigos 2FA por email -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -148,12 +161,41 @@
 							</sources>
 						</configuration>
 					</execution>
+					<execution>
+						<id>add-test-source</id>
+						<phase>generate-test-sources</phase>
+						<goals>
+							<goal>add-test-source</goal>
+						</goals>
+						<configuration>
+							<sources>
+								<source>tests</source>
+							</sources>
+						</configuration>
+					</execution>
 				</executions>
 			</plugin>
+			
+			<!-- Plugin de Spring Boot (Ya genera un Fat JAR por defecto) -->
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<configuration>
+					<mainClass>application.App</mainClass>
+					<requiresUnpack>
+						<dependency>
+							<groupId>org.openjfx</groupId>
+							<artifactId>javafx-controls</artifactId>
+						</dependency>
+						<dependency>
+							<groupId>org.openjfx</groupId>
+							<artifactId>javafx-fxml</artifactId>
+						</dependency>
+						<dependency>
+							<groupId>org.openjfx</groupId>
+							<artifactId>javafx-graphics</artifactId>
+						</dependency>
+					</requiresUnpack>
 					<excludes>
 						<exclude>
 							<groupId>org.projectlombok</groupId>

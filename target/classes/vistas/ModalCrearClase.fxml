@@ -3,12 +3,14 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox alignment="TOP_CENTER" prefWidth="460.0" spacing="20.0" styleClass="modal-background" stylesheets="@../Estilos/styles.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controladores.ModalCrearClaseController">
+<VBox alignment="TOP_CENTER" prefWidth="600.0" spacing="15.0" styleClass="modal-background" stylesheets="@../Estilos/styles.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controladores.ModalCrearClaseController">
    <padding>
       <Insets bottom="30.0" left="30.0" right="30.0" top="30.0" />
    </padding>
@@ -17,22 +19,29 @@
       
       <VBox spacing="5.0">
          <children>
-            <Label styleClass="form-label" text="ID del Curso:" />
-            <TextField fx:id="txtCurso" promptText="ID de Curso" styleClass="form-textfield" />
+            <Label styleClass="form-label" text="Curso:" />
+            <ComboBox fx:id="cbCurso" editable="true" maxWidth="1.7976931348623157E308" promptText="Buscar o seleccionar curso..." />
          </children>
       </VBox>
       
       <VBox spacing="5.0">
          <children>
-            <Label styleClass="form-label" text="ID del Profesor:" />
-            <TextField fx:id="txtProfesor" promptText="ID del Profesor" styleClass="form-textfield" />
+            <Label styleClass="form-label" text="Profesor:" />
+            <ComboBox fx:id="cbProfesor" editable="true" maxWidth="1.7976931348623157E308" promptText="Buscar o seleccionar profesor..." />
          </children>
       </VBox>
       
       <VBox spacing="5.0">
          <children>
-            <Label styleClass="form-label" text="IDs Alumnos (separados por coma):" />
-            <TextField fx:id="txtAlumnos" promptText="Ej: 10, 11, 15" styleClass="form-textfield" />
+            <Label styleClass="form-label" text="Alumnos:" />
+            <HBox spacing="10.0" alignment="CENTER_LEFT">
+               <children>
+                  <ComboBox fx:id="cbFiltroEmpresa" prefWidth="180.0" promptText="Filtrar por empresa..." />
+                  <ComboBox fx:id="cbBuscadorAlumnos" editable="true" prefWidth="220.0" promptText="Buscar alumno..." HBox.hgrow="ALWAYS" />
+                  <Button mnemonicParsing="false" onAction="#agregarAlumno" styleClass="btn-guardar" text="Añadir" />
+               </children>
+            </HBox>
+            <ListView fx:id="listAlumnosAgregados" prefHeight="130.0" />
          </children>
       </VBox>
       

@@ -33,7 +33,12 @@
       <VBox spacing="5.0">
          <children>
             <Label styleClass="form-label" text="Duración:" />
-            <TextField fx:id="txtDuracion" promptText="Ej: 4 Semanas" styleClass="form-textfield" />
+            <HBox spacing="10.0" alignment="CENTER_LEFT">
+               <children>
+                  <TextField fx:id="txtDuracionCantidad" promptText="Ej: 4" styleClass="form-textfield" prefWidth="100.0" />
+                  <ComboBox fx:id="cbDuracionUnidad" prefWidth="150.0" />
+               </children>
+            </HBox>
          </children>
       </VBox>
       

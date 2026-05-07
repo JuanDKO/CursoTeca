@@ -37,6 +37,12 @@ import service.SesionUsuarioService;
 import java.net.URL;
 import java.util.ResourceBundle;
 
+/**
+ * Controlador de JavaFX para la pantalla principal (Dashboard / PanelInicio).
+ * Gestiona la navegación hacia el resto de paneles (Alumnos, Clases, Cursos, etc.)
+ * aplicando restricciones de acceso según los {@link clases.PermisoUsuario} del
+ * usuario logueado. También maneja la lógica de cerrar sesión.
+ */
 // @Component convierte a este controlador en un "Bean" gestionado por Spring Boot.
 // Al estar gestionado, podemos usar @Autowired para que Spring le inyecte los servicios que necesite de forma automática.
 @Component

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 @Generated(
     value = "org.mapstruct.ap.MappingProcessor",
-    date = "2026-04-13T12:57:22+0200",
+    date = "2026-05-07T18:39:01+0200",
     comments = "version: 1.5.5.Final, compiler: javac, environment: Java 24 (Oracle Corporation)"
 )
 @Component
@@ -27,7 +27,8 @@ public class CursoMapperImpl implements CursoMapper {
         cursoDTO.setId( curso.getId() );
         cursoDTO.setNombre( curso.getNombre() );
         cursoDTO.setPrecio( curso.getPrecio() );
-        cursoDTO.setDuracion( curso.getDuracion() );
+        cursoDTO.setDuracionCantidad( curso.getDuracionCantidad() );
+        cursoDTO.setDuracionUnidad( curso.getDuracionUnidad() );
         cursoDTO.setCursosRequeridos( toDTOList( curso.getCursosRequeridos() ) );
 
         return cursoDTO;
@@ -43,7 +44,8 @@ public class CursoMapperImpl implements CursoMapper {
 
         curso.setNombre( dto.getNombre() );
         curso.setPrecio( dto.getPrecio() );
-        curso.setDuracion( dto.getDuracion() );
+        curso.setDuracionCantidad( dto.getDuracionCantidad() );
+        curso.setDuracionUnidad( dto.getDuracionUnidad() );
 
         return curso;
     }
@@ -56,7 +58,8 @@ public class CursoMapperImpl implements CursoMapper {
 
         curso.setNombre( dto.getNombre() );
         curso.setPrecio( dto.getPrecio() );
-        curso.setDuracion( dto.getDuracion() );
+        curso.setDuracionCantidad( dto.getDuracionCantidad() );
+        curso.setDuracionUnidad( dto.getDuracionUnidad() );
     }
 
     @Override

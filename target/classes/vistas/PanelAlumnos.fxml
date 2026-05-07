@@ -60,6 +60,9 @@
             <VBox styleClass="table-container" VBox.vgrow="ALWAYS">
                <children>
                   <TableView fx:id="tablaAlumnos" style="-fx-background-color: transparent; -fx-background-radius: 15 15 0 0; -fx-border-color: transparent;" styleClass="cursos-table" VBox.vgrow="ALWAYS">
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                     </columnResizePolicy>
                     <columns>
                       <TableColumn fx:id="colId" prefWidth="60.0" text="ID" />
                       <TableColumn fx:id="colNombre" prefWidth="200.0" text="Nombre Completo" />
@@ -68,7 +71,7 @@
                         <TableColumn fx:id="colCliente" prefWidth="150.0" text="Cliente de Origen" />
                         <TableColumn fx:id="colCursos" prefWidth="150.0" text="Cursos Completados" />
                         <TableColumn fx:id="colCursando" prefWidth="180.0" text="Cursos Cursando" />
-                        <TableColumn fx:id="colAcciones" prefWidth="120.0" text="Acciones" />
+                        <TableColumn fx:id="colAcciones" prefWidth="250.0" text="Acciones" />
                     </columns>
                   </TableView>
                   <HBox alignment="CENTER_LEFT" prefHeight="60.0" spacing="10.0" styleClass="panel-footer">

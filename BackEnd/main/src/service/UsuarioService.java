@@ -12,6 +12,10 @@ import repositorios.UsuarioRepository;
 
 import java.util.List;
 
+/**
+ * Servicio encargado de la lógica de negocio para la gestión de {@link clases.Usuario}.
+ * Permite listar, crear, modificar y eliminar cuentas de usuario con sus respectivos permisos.
+ */
 @Service
 @Transactional
 @Getter
@@ -20,20 +24,31 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final UsuarioMapper usuarioMapper;
 
-    //GET
+    /**
+     * Obtiene la lista de todos los usuarios.
+     * @return Lista de usuarios en formato DTO.
+     */
     public List<UsuarioDTO> listar() {
         List<Usuario> usuarios = usuarioRepository.findAll().stream().toList();
         return usuarioMapper.toDTOList(usuarios);
     }
 
-    //Get{Id}
+    /**
+     * Obtiene un usuario específico por su ID.
+     * @param id Identificador del usuario.
+     * @return El usuario en formato DTO.
+     */
     public UsuarioDTO listarPorId(long id) {
         Usuario usuario = usuarioRepository.findById(id).
                 orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
         return usuarioMapper.toDTO(usuario);
     }
 
-    //POST
+    /**
+     * Crea un nuevo usuario en la base de datos con los permisos asignados.
+     * @param crear DTO con los datos del nuevo usuario.
+     * @return El usuario creado en formato DTO.
+     */
     public UsuarioDTO crear(UsuarioCreateDTO crear) {
         Usuario usuario = usuarioMapper.fromCreateUpdateDTO(crear);
         Usuario guardar = usuarioRepository.save(usuario);
@@ -41,7 +56,12 @@ public class UsuarioService {
         return usuarioMapper.toDTO(guardar);
     }
 
-    //PUT{Id}
+    /**
+     * Actualiza los datos de un usuario existente (correo, contraseña o permisos).
+     * @param id Identificador del usuario.
+     * @param dto DTO con los datos actualizados.
+     * @return El usuario actualizado en formato DTO.
+     */
     public UsuarioDTO update(Long id, UsuarioCreateDTO dto) {
         Usuario existe = usuarioRepository.findById(id).
                 orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
@@ -52,7 +72,10 @@ public class UsuarioService {
         return usuarioMapper.toDTO(actual);
     }
 
-    //DELETE{id}
+    /**
+     * Elimina un usuario del sistema.
+     * @param id Identificador del usuario a eliminar.
+     */
     public void borrar(long id){
         if (!usuarioRepository.existsById(id)) {
             throw new RuntimeException("El usuario de id: " + id + " no existe");
